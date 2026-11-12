@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12"><title>ANFLIX</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#090b10;color:#f6f7fa}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 75% 0%,#342028 0%,transparent 36%),#090b10}
+.top{display:flex;justify-content:space-between;align-items:center;padding:20px 18px 10px;position:sticky;top:0;background:#0a0c11e8;backdrop-filter:blur(12px);z-index:2}
+.brand{font-size:26px;font-weight:950;letter-spacing:.6px;color:#ff4148}.brand small{font-size:10px;color:#868b97;margin-left:8px}
+h1{font-size:30px;margin:0 0 12px;letter-spacing:-1px}h2{font-size:20px;margin:12px 0}h3{font-size:16px;margin:0 0 6px}
+main{padding:15px 18px 95px;max-width:1060px;margin:auto}.muted{color:#abb0bb;font-size:14px;line-height:1.5}
+.hero{padding:22px;border-radius:18px;min-height:228px;background:linear-gradient(128deg,#5b1a26,#1d202e 66%,#0e1720);display:flex;flex-direction:column;justify-content:end;box-shadow:0 12px 35px #0005}
+.hero p{max-width:500px;font-size:13px;line-height:1.5;color:#e1dde0}
+.btn{border:1px solid #464951;color:#fff;background:#242830;padding:12px 16px;border-radius:11px;font-size:14px;font-weight:650;cursor:pointer}
+.btn:active{transform:scale(.98)}.primary{background:#e52c3f;border-color:#e52c3f}.soft{background:#28202b}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.section{margin-top:28px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px;margin-top:14px}
+.card{border:1px solid #262a35;background:#151923;border-radius:14px;overflow:hidden;cursor:pointer}
+.art{height:172px;background:linear-gradient(132deg,#4d2642,#222c3e);display:flex;align-items:center;justify-content:center;font-size:60px}
+.card .body{padding:12px}.card .body p{font-size:12px;color:#b3b7c2;margin:3px 0}.card strong{font-size:14px}
+input,textarea{width:100%;border-radius:10px;padding:13px;border:1px solid #454954;background:#171a22;color:#fff;font:inherit;margin:8px 0}
+.panel{padding:18px;background:#161921;border:1px solid #333744;border-radius:14px;margin:12px 0}
+.notice{background:#2c2733;border-left:3px solid #e52c3f;padding:12px;border-radius:8px;color:#d5d3da;font-size:13px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#13161df5;display:flex;justify-content:space-around;border-top:1px solid #333742;padding:10px 4px max(10px,env(safe-area-inset-bottom));z-index:5}
+.nav button{background:transparent;border:0;color:#bbbfc9;font-size:12px;padding:8px 4px;min-width:60px}.nav button.sel{color:#ff5966;font-weight:750}
+.modal{position:fixed;inset:0;background:#040508f7;z-index:9;overflow:auto;padding:12px;display:none}
+.modal.open{display:block}.modal .topline{display:flex;justify-content:space-between;align-items:center;padding:10px 4px}
+video{width:100%;max-height:65vh;background:#000;border-radius:14px;display:block}
+.filebox{border:1px dashed #676b78;padding:14px;border-radius:10px;display:block;margin:8px 0}
+.filebox input{margin:3px 0;padding:4px;border:0}
+#message{margin:10px 0;color:#ffc7cb;font-size:13px;min-height:18px}
+@media(min-width:700px){main{padding:24px 30px 100px}.hero{min-height:320px}.top{padding:22px 32px}.cards{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.art{height:218px}}
+</style></head>
+<body>
+<header class="top"><span class="brand">ANFLIX <small>V1 RC3</small></span><span style="font-size:12px;color:#9296a0">Kişisel oynatıcı</span></header>
+<main id="main"></main>
+<nav class="nav" id="nav"><button data-page="home" class="sel">⌂<div>Ana sayfa</div></button><button data-page="search">⌕<div>Ara</div></button><button data-page="saved">♡<div>Listem</div></button><button data-page="sources">☷<div>Kaynaklar</div></button><button data-page="settings">⚙<div>Ayarlar</div></button></nav>
+<div id="overlay" class="modal" role="dialog" aria-label="Video oynatıcı">
+<div class="topline"><strong id="nowPlaying">ANFLIX Player</strong><button class="btn" id="close">✕ Kapat</button></div>
+<video id="player" controls playsinline preload="metadata"></video>
+<div id="message" role="status"></div>
+<div class="row"><button class="btn" id="back10">↶ 10 sn</button><button class="btn" id="forward10">10 sn ↷</button><button class="btn" id="full">⛶ Tam ekran</button><button class="btn" id="speed">1× Hız</button></div>
+<label class="filebox">Altyazı ekle (.srt / .vtt)<input type="file" id="subtitleFile" accept=".srt,.vtt,text/vtt"></label>
+<div class="panel"><strong>Kaynaklar</strong><div id="streamChoices" class="row" style="margin-top:10px"></div></div></div>
+<script>
+(function(){
+'use strict';
+var DEMO={id:'cc0:flower',name:'Flower · Test klibi',type:'movie',year:'2020',desc:'CC0 lisanslı örnek video. Oynatıcının internet bağlantısıyla çalışmasını test eder.',url:'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',symbol:'🌺'};
+var localKey='ANFLIX_rc3_';
+function load(k,d){try{return JSON.parse(localStorage.getItem(localKey+k))||d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(localKey+k,JSON.stringify(v))}catch(e){}}
+var favs=load('favs',[]), progress=load('progress',{}), addons=load('addons',[]), items=[DEMO], current=null, objectURL=null, subtitleURL=null, page='home', currentStreams=[];
+function el(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(x){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]})}
+function itemCard(m){var fav=favs.indexOf(m.id)>=0;return '<article class="card" data-open="'+esc(m.id)+'"><div class="art">'+esc(m.symbol||'🎬')+'</div><div class="body"><strong>'+esc(m.name)+'</strong><p>'+esc(m.year||'')+' · '+(m.type==='series'?'Dizi':'Film')+(fav?' · ♥':'')+'</p></div></article>'}
+function cardGrid(data){return '<div class="cards">'+data.map(itemCard).join('')+'</div>'}
+function top(){return '<section class="hero"><div><small style="color:#ff9ba2">ANFLIX ORIGINAL PLAYER</small><h1>Sinema seninle.</h1><p>Telefonundaki videoları aç, izinli doğrudan video bağlantılarını oynat ve uyumlu katalogları keşfet. Üyelik gerekmez.</p><div class="row"><button class="btn primary" id="playDemo">▶ Oynatıcıyı dene</button><button class="btn" id="openLocal">📁 Telefondan video aç</button></div></div></section>'}
+function render(){
+var h='';
+if(page==='home'){h=top()+'<section class="section"><h2>Oynatıcı testi</h2>'+cardGrid([DEMO])+'</section><section class="section"><h2>Favoriler</h2>'+cardGrid(items.filter(function(m){return favs.indexOf(m.id)>=0}))+'</section>'}
+if(page==='search')h='<h1>Ara</h1><p class="muted">Eklenen katalog başlıkları ve test videosunda arama.</p><input id="searchField" placeholder="Film ya da dizi adı..." autocomplete="off"><div id="searchResults">'+cardGrid(items)+'</div>';
+if(page==='saved')h='<h1>Benim listem</h1><p class="muted">Bu cihazda saklanan favoriler ve izleme ilerlemesi.</p>'+cardGrid(items.filter(function(m){return favs.indexOf(m.id)>=0}))+'<section class="section"><h2>İzlemeye devam et</h2>'+cardGrid(items.filter(function(m){return progress[m.id]>3}))+'</section>';
+if(page==='sources')h='<h1>Kaynaklar</h1><div class="panel"><h3>Telefonundan video aç</h3><label class="filebox">Video dosyası seç<input type="file" id="localFile" accept="video/*"></label><p class="muted">Dosya sunucuya yüklenmez; seçtiğin dosya cihazında oynatılır.</p></div><div class="panel"><h3>Doğrudan video URL</h3><input id="videoURL" placeholder="https://.../video.mp4" inputmode="url"><button class="btn primary" id="openURL">▶ Bağlantıyı oynat</button><p class="muted">Yalnızca erişim iznin olan HTTPS video bağlantılarını kullan.</p></div><div class="panel"><h3>Stremio uyumlu katalog</h3><input id="addonURL" placeholder="https://ornek.com/manifest.json" inputmode="url"><button class="btn" id="addAddon">+ Eklentiyi bağla</button><div id="addonStatus" class="muted"></div><div id="addonList">'+addons.map(function(a){return '<p>'+esc(a.name)+' <button class="btn" data-loadaddon="'+esc(a.url)+'">Kataloğu getir</button></p>'}).join('')+'</div><p class="muted">Eklentiler farklı sunuculara bağlanır. CORS, DRM ve lisans kısıtları geçerlidir.</p></div>';
+if(page==='settings')h='<h1>Ayarlar</h1><div class="panel"><h3>ANFLIX 1.0 RC3</h3><p class="muted">Android WebView test uygulaması. Hesap zorunluluğu ve reklam yok.</p><button id="clear" class="btn">İzleme verilerini temizle</button></div><p class="notice">Bu bir film sağlayıcısı değildir. Bazı video bağlantıları tarayıcı tarafından desteklenmeyebilir. İlk APK derlemesi ve cihaz testleri tamamlanana kadar aday sürümdür.</p>';
+el('main').innerHTML=h;
+document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('sel',b.dataset.page===page)});
+var demo=el('playDemo');if(demo)demo.onclick=function(){openMedia(DEMO,DEMO.url)};
+var open=el('openLocal');if(open)open.onclick=function(){page='sources';render();el('localFile').click()};
+var f=el('localFile');if(f)f.onchange=function(){if(f.files[0]){if(objectURL)URL.revokeObjectURL(objectURL);objectURL=URL.createObjectURL(f.files[0]);openMedia({id:'local:'+f.files[0].name,name:f.files[0].name,type:'movie',symbol:'📁'},objectURL)}};
+var q=el('searchField');if(q)q.oninput=function(){var term=q.value.toLocaleLowerCase('tr');el('searchResults').innerHTML=cardGrid(items.filter(function(m){return m.name.toLocaleLowerCase('tr').indexOf(term)>=0}))};
+var v=el('openURL');if(v)v.onclick=function(){var link=el('videoURL').value.trim();if(!/^https:\/\//i.test(link)){alert('HTTPS bağlantısı gerekiyor.');return}openMedia({id:'url:'+link,name:'Özel bağlantı',type:'movie',symbol:'🎬'},link)};
+var a=el('addAddon');if(a)a.onclick=addAddon;
+var c=el('clear');if(c)c.onclick=function(){if(confirm('Favori ve izleme geçmişini temizle?')){favs=[];progress={};save('favs',favs);save('progress',progress);render()}};
+document.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){detail(b.dataset.open)}});
+document.querySelectorAll('[data-loadaddon]').forEach(function(b){b.onclick=function(){loadAddon(b.dataset.loadaddon)}});
+}
+function detail(id){
+var m=items.find(function(x){return x.id===id});if(!m)return;
+var isfav=favs.indexOf(id)>=0;
+var choice=confirm(m.name+'\n\n'+(m.desc||'')+'\n\nOK = Oynat / İptal = Favorilere '+(isfav?'çıkar':'ekle'));
+if(choice){if(m.type==='series'&&m.videos&&m.videos.length){var ep=prompt('Bölüm seç (1-'+m.videos.length+'):', '1');var v=m.videos[Number(ep)-1];if(v)requestStreams(m,v.id);return}if(m.addonUrl)requestStreams(m,m.id);else if(m.url)openMedia(m,m.url);else alert('Bu başlık için oynatma bağlantısı yok.')}
+else {favs=isfav?favs.filter(function(x){return x!==id}):favs.concat(id);save('favs',favs);render()}
+}
+function openMedia(m,url,choices){
+current=m;
+currentStreams=choices||[{name:'Mevcut kaynak',url:url}];
+el('nowPlaying').textContent=m.name||'ANFLIX';
+el('message').textContent='';
+el('overlay').classList.add('open');
+var video=el('player');
+video.pause();
+video.removeAttribute('src');
+video.load();
+video.src=url;
+video.load();
+video.onloadedmetadata=function(){var t=progress[m.id];if(t>0&&t<video.duration-8)video.currentTime=t};
+video.onerror=function(){el('message').textContent='Video oynatılamadı. Kaynak, ağ bağlantısı veya biçim desteklenmiyor.'};
+video.ontimeupdate=function(){if(Number.isFinite(video.currentTime)&&video.currentTime>1){progress[m.id]=video.currentTime;save('progress',progress)}};
+drawSources();
+video.play().catch(function(){el('message').textContent='Oynatmak için ▶ düğmesine dokun.'});
+}
+function drawSources(){el('streamChoices').innerHTML=currentStreams.map(function(s,i){return '<button class="btn" data-stream="'+i+'">'+esc(s.name||('Kaynak '+(i+1)))+'</button>'}).join('');document.querySelectorAll('[data-stream]').forEach(function(b){b.onclick=function(){var s=currentStreams[Number(b.dataset.stream)];if(!s)return;var keep=currentStreams;openMedia(current,s.url,keep)}})}
+function closePlayer(){var video=el('player');video.pause();el('overlay').classList.remove('open')}
+el('close').onclick=closePlayer;
+el('back10').onclick=function(){el('player').currentTime=Math.max(0,el('player').currentTime-10)};
+el('forward10').onclick=function(){var v=el('player');v.currentTime=Math.min(v.duration||1e9,v.currentTime+10)};
+el('full').onclick=function(){var v=el('player');if(v.requestFullscreen)v.requestFullscreen()};
+el('speed').onclick=function(){var v=el('player'),values=[1,1.25,1.5,2,.75];v.playbackRate=values[(values.indexOf(v.playbackRate)+1)%values.length];el('speed').textContent=v.playbackRate+'× Hız'};
+el('subtitleFile').onchange=async function(){var f=this.files[0];if(!f)return;try{var txt=await f.text();var vtt=/\.srt$/i.test(f.name)?'WEBVTT\n\n'+txt.replace(/^\uFEFF/,'').replace(/\r/g,'').replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g,'$1.$2').replace(/^\d+\s*$/gm,''):txt;if(subtitleURL)URL.revokeObjectURL(subtitleURL);subtitleURL=URL.createObjectURL(new Blob([vtt],{type:'text/vtt'}));el('player').querySelectorAll('track').forEach(function(t){t.remove()});var track=document.createElement('track');track.kind='subtitles';track.label='Altyazı';track.srclang='tr';track.src=subtitleURL;track.default=true;el('player').appendChild(track);el('message').textContent='Altyazı eklendi.'}catch(e){el('message').textContent='Altyazı okunamadı.'}};
+document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){page=b.dataset.page;render()}});
+function getJSON(url){return fetch(url,{headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json()})}
+function secureURL(raw){var u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password)throw Error('HTTPS kaynak gerekiyor');return u.href}
+async function addAddon(){var status=el('addonStatus');try{var url=secureURL(el('addonURL').value.trim());if(!/manifest\.json(?:$|\?)/.test(url))url=url.replace(/\/?$/,'/manifest.json');var manifest=await getJSON(url);if(!manifest||!manifest.id)throw Error('Geçersiz manifest');if(addons.some(function(a){return a.url===url}))throw Error('Bu kaynak zaten ekli');addons.push({url:url,name:manifest.name||'Eklenti'});save('addons',addons);status.textContent='Eklenti bağlandı';render()}catch(e){status.textContent='Eklenemedi: '+e.message}}
+async function loadAddon(url){var status=el('addonStatus');try{var mani=await getJSON(url);var c=(mani.catalogs||[]).find(function(x){return x.type==='movie'||x.type==='series'});if(!c)throw Error('Katalog bulunamadı');var base=url.replace(/\/manifest\.json(?:\?.*)?$/,'');var data=await getJSON(base+'/catalog/'+encodeURIComponent(c.type)+'/'+encodeURIComponent(c.id)+'.json');var incoming=(data.metas||[]).slice(0,60).filter(function(m){return m.id}).map(function(m){return {id:String(m.id),name:m.name||'İsimsiz',type:m.type||c.type,year:m.releaseInfo||'',desc:m.description||'',symbol:'🎞',addonUrl:url}});items=items.filter(function(m){return !m.addonUrl||m.addonUrl!==url}).concat(incoming);status.textContent=incoming.length+' başlık getirildi';page='search';render()}catch(e){status.textContent='Katalog okunamadı: '+e.message}}
+async function requestStreams(m,videoId){try{var base=m.addonUrl.replace(/\/manifest\.json(?:\?.*)?$/,'');var data=await getJSON(base+'/stream/'+encodeURIComponent(m.type)+'/'+encodeURIComponent(videoId)+'.json');var stream=(data.streams||[]).filter(function(s){return typeof s.url==='string'&&/^https:\/\//i.test(s.url)}).map(function(s){return {name:s.name||s.title||'Kaynak',url:s.url}});if(!stream.length)throw Error('Oynatılabilir doğrudan HTTPS bağlantısı bulunamadı');openMedia(m,stream[0].url,stream)}catch(e){alert('Kaynak hatası: '+e.message)}}
+window.addEventListener('beforeunload',function(){if(current&&el('player').currentTime)progress[current.id]=el('player').currentTime;save('progress',progress)});
+render();
+})();
+</script></body></html>
