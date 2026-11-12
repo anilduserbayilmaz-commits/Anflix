@@ -1,0 +1,94 @@
+package app.anflix.mobile;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+public class MainActivity extends Activity {
+  private static final int CHOOSE_FILE = 118;
+  private FrameLayout container;
+  private WebView web;
+  private ValueCallback<Uri[]> callback;
+  private View fullscreenView;
+  private WebChromeClient.CustomViewCallback fullscreenCallback;
+
+  @Override public void onCreate(Bundle state) {
+    super.onCreate(state);
+    container = new FrameLayout(this);
+    web = new WebView(this);
+    container.addView(web, new FrameLayout.LayoutParams(-1, -1));
+    setContentView(container);
+    web.setBackgroundColor(0xff10121a);
+    WebSettings settings = web.getSettings();
+    settings.setJavaScriptEnabled(true);
+    settings.setDomStorageEnabled(true);
+    settings.setAllowContentAccess(true);
+    settings.setAllowFileAccess(true);
+    settings.setMediaPlaybackRequiresUserGesture(false);
+    settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    web.setWebViewClient(new WebViewClient());
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView view,
+        ValueCallback<Uri[]> filePathCallback, FileChooserParams params) {
+        if (callback != null) callback.onReceiveValue(null);
+        callback = filePathCallback;
+        try {
+          startActivityForResult(params.createIntent(), CHOOSE_FILE);
+          return true;
+        } catch (Exception e) {
+          callback = null;
+          return false;
+        }
+      }
+      @Override public void onShowCustomView(View view, CustomViewCallback cb) {
+        if (fullscreenView != null) { cb.onCustomViewHidden(); return; }
+        fullscreenView = view;
+        fullscreenCallback = cb;
+        web.setVisibility(View.GONE);
+        container.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN |
+          View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
+      }
+      @Override public void onHideCustomView() {
+        if (fullscreenView == null) return;
+        container.removeView(fullscreenView);
+        fullscreenView = null;
+        fullscreenCallback.onCustomViewHidden();
+        fullscreenCallback = null;
+        web.setVisibility(View.VISIBLE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+      }
+    });
+    web.loadUrl("file:///android_asset/index.html");
+  }
+  @Override protected void onActivityResult(int request, int result, Intent data) {
+    super.onActivityResult(request, result, data);
+    if (request == CHOOSE_FILE && callback != null) {
+      callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+      callback = null;
+    }
+  }
+  @Override public void onBackPressed() {
+    if (fullscreenView != null) web.getWebChromeClient().onHideCustomView();
+    else if (web.canGoBack()) web.goBack();
+    else super.onBackPressed();
+  }
+  @Override protected void onDestroy() {
+    if (callback != null) callback.onReceiveValue(null);
+    container.removeView(web);
+    web.destroy();
+    super.onDestroy();
+  }
+}
