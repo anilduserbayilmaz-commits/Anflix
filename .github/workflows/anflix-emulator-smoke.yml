@@ -4,6 +4,7 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/anflix-emulator-smoke.yml'
+      - '.github/scripts/anflix-smoke.sh'
   workflow_dispatch:
 permissions:
   contents: read
