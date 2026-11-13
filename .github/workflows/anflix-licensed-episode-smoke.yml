@@ -1,10 +1,5 @@
 name: ANFLIX in-app licensed episode emulator playback
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - '.github/scripts/anflix-licensed-episode-smoke.sh'
-      - '.github/workflows/anflix-licensed-episode-smoke.yml'
   workflow_run:
     workflows: [ "Build ANFLIX Android APK" ]
     types: [ completed ]
@@ -19,7 +14,7 @@ permissions:
   actions: read
 jobs:
   licensed-episode-smoke:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
