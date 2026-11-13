@@ -9,6 +9,8 @@ import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -20,6 +22,8 @@ public final class NativePlayerActivity extends Activity {
   private ExoPlayer player;
   private TextView message;
   private String mediaId = "";
+  private final Handler loadingHandler = new Handler(Looper.getMainLooper());
+  private Runnable pendingNotice;
 
   @Override public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -49,9 +53,29 @@ public final class NativePlayerActivity extends Activity {
     setContentView(root);
     player = new ExoPlayer.Builder(this).build();
     view.setPlayer(player);
+    message.setText("Video yükleniyor…");
+    message.setVisibility(TextView.VISIBLE);
+    pendingNotice = () -> {
+      if (player != null && player.getPlaybackState() != Player.STATE_READY) {
+        message.setText("Video 20 saniyedir başlamadı. Sunucu yanıt vermiyor olabilir.\nBu kaynağın çalışması doğrulanmadı.");
+        message.setVisibility(TextView.VISIBLE);
+      }
+    };
+    loadingHandler.postDelayed(pendingNotice, 20000);
     player.addListener(new Player.Listener() {
+      @Override public void onPlaybackStateChanged(int state) {
+        if (state == Player.STATE_READY) {
+          message.setVisibility(TextView.GONE);
+          if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
+        } else if (state == Player.STATE_BUFFERING) {
+          message.setText("Video yükleniyor…");
+          message.setVisibility(TextView.VISIBLE);
+        }
+      }
       @Override public void onPlayerError(PlaybackException error) {
-        message.setText("Video açılamadı. Bağlantı veya format desteklenmiyor.\n" + error.getErrorCodeName());
+        if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
+        message.setText("Video açılamadı: " + error.getErrorCodeName() +
+          "\nKaynak bağlantısı veya video sunucusu çalışmıyor olabilir.");
         message.setVisibility(TextView.VISIBLE);
       }
     });
@@ -76,6 +100,7 @@ public final class NativePlayerActivity extends Activity {
     super.onStop();
   }
   @Override public void onDestroy() {
+    if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
     if (player != null) {
       player.release();
       player = null;
