@@ -135,3 +135,26 @@ test('new provider resolver delegates to registered rights-cleared source', asyn
   assert.equal(debug.state.playerItem.id,'open:caminandes:3');
   assert.ok(debug.state.streams[0].url.includes('CaminandesLlamigos'));
 });
+
+test('device-picked local media is shown inside ANFLIX and playable without a web provider', async()=>{
+ const app=boot(async()=>({metas:[]}));
+ await sleep(100);
+ const id='local:11111111-2222-4333-8444-555555555555';
+ app.window.anflixLocalLibrarySync([{id,name:'Dizim S01E01.mp4'}]);
+ const st=app.window.anflixDebug.state;
+ assert.equal(st.localVideos.length,1);
+ assert.equal(st.items.get(id).name,'Dizim S01E01.mp4');
+ assert.match(app.nodes.get('main').innerHTML,/Dizim S01E01.mp4/);
+ await app.window.anflixDebug.openDetail(id);
+ assert.match(app.nodes.get('detailDialog').innerHTML,/Cihazdan oynat/);
+ assert.doesNotMatch(app.nodes.get('detailDialog').innerHTML,/Video kaynağı henüz yok/);
+});
+
+test('Android file picker is callable from ANFLIX while native bridge handles the SAF grant',async()=>{
+ const app=boot(async()=>({metas:[]}));
+ await sleep(80);
+ let called=0;
+ app.window.ANFLIX_NATIVE.pickLocalVideo=()=>{called+=1};
+ app.window.anflixDebug.pickLocalVideo();
+ assert.equal(called,1);
+});
