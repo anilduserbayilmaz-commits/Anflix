@@ -64,11 +64,15 @@ fi
 if ! grep -q 'ANFLIXPlayer.*IS_PLAYING=true mediaId=open:caminandes:1' episode-evidence/logcat.txt; then
   fail "Media3 did not start playing episode 1"
 fi
-if ! grep -q 'ANFLIXPlayer.*POSITION mediaId=open:caminandes:1 positionMs=' episode-evidence/logcat.txt; then
-  fail "Player did not report sustained playback progress"
-fi
+python3 - <<'PY' || fail "Player did not advance at least 2 seconds"
+import re
+log=open("episode-evidence/logcat.txt").read()
+positions=[int(x) for x in re.findall(r'ANFLIXPlayer.*POSITION mediaId=open:caminandes:1 positionMs=(\\d+)',log)]
+print("Observed Media3 positions (ms):",positions)
+assert len(positions)>=2 and max(positions)>=2000 and max(positions)-min(positions)>=2000,positions
+PY
 if grep -q 'ANFLIXPlayer.*PLAYER_ERROR mediaId=open:caminandes:1' episode-evidence/logcat.txt; then
   fail "Native player error"
 fi
 adb shell dumpsys activity activities > episode-evidence/activity.txt
-echo 'PASS: Caminandes Episode 1 launches within ANFLIX Media3; readiness, playing and 10s progress observed on Android 35 emulator. Turkish commercial shows remain unverified.' | tee episode-evidence/RESULT.txt
+echo 'PASS: Caminandes Episode 1 launches within ANFLIX Media3; readiness, playing and measured timeline progress observed on Android 35 emulator. Turkish commercial shows remain unverified.' | tee episode-evidence/RESULT.txt
