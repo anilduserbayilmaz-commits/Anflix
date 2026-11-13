@@ -4,6 +4,7 @@ on:
     branches: [ main ]
     paths:
       - 'engine/**'
+      - 'native-prototype/**'
       - '.github/workflows/source-engine-check.yml'
   workflow_dispatch:
 permissions:
@@ -19,3 +20,5 @@ jobs:
           node-version: '22'
       - name: Verify exact-match and source-health rules
         run: node --test engine/*.test.mjs
+      - name: Verify TMDB preflight blocks invalid keys
+        run: python3 -m unittest discover -s native-prototype -p 'test_*.py' -v
