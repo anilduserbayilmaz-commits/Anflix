@@ -1,0 +1,35 @@
+name: Build ANFLIX Windows
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'app/src/main/assets/index.html'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish Windows x64
+        shell: pwsh
+        run: |
+          dotnet publish desktop/ANFLIX.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o out
+          if (-not (Test-Path out/ANFLIX.exe)) { throw "ANFLIX.exe missing" }
+          if (-not (Test-Path out/assets/index.html)) { throw "Web content missing" }
+          Compress-Archive -Path out/* -DestinationPath ANFLIX_v1.2_Windows_TechPreview.zip -Force
+      - name: Upload Windows preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANFLIX_v1.2_Windows_TechPreview
+          path: ANFLIX_v1.2_Windows_TechPreview.zip
+          retention-days: 30
