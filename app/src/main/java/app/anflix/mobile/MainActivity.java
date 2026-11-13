@@ -12,6 +12,10 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
+import android.webkit.ConsoleMessage;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import org.json.JSONObject;
 import android.widget.FrameLayout;
@@ -39,7 +43,16 @@ public class MainActivity extends Activity {
     settings.setAllowFileAccess(true);
     settings.setMediaPlaybackRequiresUserGesture(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-    web.setWebViewClient(new WebViewClient());
+    web.setWebViewClient(new WebViewClient() {
+      @Override public void onPageFinished(WebView view, String url) {
+        Log.i("ANFLIXWeb", "PAGE_FINISHED " + url);
+        view.evaluateJavascript("JSON.stringify({title:document.title,body:document.body&&document.body.innerText.slice(0,100),ready:document.readyState})",
+          result -> Log.i("ANFLIXWeb", "DOM " + result));
+      }
+      @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+        if (request.isForMainFrame()) Log.e("ANFLIXWeb", "PAGE_ERROR: " + error.getDescription());
+      }
+    });
     web.addJavascriptInterface(new Object() {
       @JavascriptInterface public void openPlayer(String url, String title, String mediaId, long startMs) {
         try {
@@ -55,6 +68,11 @@ public class MainActivity extends Activity {
       }
     }, "ANFLIX_NATIVE");
     web.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onConsoleMessage(ConsoleMessage message) {
+        Log.i("ANFLIXWeb", "JS " + message.messageLevel() + " " + message.message()
+          + " (" + message.sourceId() + ":" + message.lineNumber() + ")");
+        return true;
+      }
       @Override public boolean onShowFileChooser(WebView view,
         ValueCallback<Uri[]> filePathCallback, FileChooserParams params) {
         if (callback != null) callback.onReceiveValue(null);
