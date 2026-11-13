@@ -4,7 +4,7 @@ Android-first movie/TV catalogue, in-app Media3 player, and a user-requested int
 
 ## Current Android track
 
-- **v1.3.0 RC9 Android**: provider-based catalogue, title search, season/episode selection, exact stream resolution, progress tracking and continue-watching rows.
+- **v1.3.1 RC10 Android/Windows development**: provider-based catalogue, title search, season/episode selection, exact stream resolution, progress tracking and continue-watching rows.
 - Bundled licensed content provider: **Caminandes**, three Blender Studio short animation episodes with direct HTTPS media links hosted by Internet Archive. A previous RC6 build passed automated Android 35 emulator playback checks for episode 1. RC9 needs separate emulator playback verification; a signed APK build alone is insufficient.
 - Cinemeta supplies metadata, posters, descriptions and ratings for popular films/series, **not video streams**. A title in the metadata catalogue is not a promise of available playback.
 - **Personal video library:** Android uses the system's Storage Access Framework picker for the user's own videos; approved document URIs are retained locally for replay in Media3. Windows has an in-app file picker using the web video renderer. No video file is uploaded to a backend by this feature.
@@ -16,7 +16,7 @@ The bundled `app/src/main/assets/anflix-content-engine.js` adds an explicit cont
 
 The independent Stremio addon adapter in `stremio-sources.js` remains available. Its registry at `provider-registry.js` is deliberately empty while suitable licensed providers have not been validated.
 
-**FilmMakinesi** is integrated in Android as an explicitly labelled separate *in-app WebView activity*, navigable from Home, Discover, bottom navigation and the title detail fallback. This is the original remote website, not a scraped feed, mirrored catalogue, or claim of independent playing permissions. The other user-suggested domains (DiziBox, DiziYou, DiziBox İzle, HDFilmDiziİzle) remain candidates, not native stream integrations. Their commercial video permissions, authorized API access and in-app streaming have not been established. The app does not bypass DRM, access controls, or source protections, and does not pretend website links are native playback.
+**FilmMakinesi and Dizilla** are integrated as explicitly labelled *in-app WebView site windows* on Android and Windows. Both appear in the **Siteler** tab, Home and Discover; catalog-only title details provide fallback website buttons. Android uses one isolated site Activity with a fixed HTTPS start URL for each site; Windows uses a separate WebView2 window. Dizilla's entry is exactly `https://dizilla.la/` with no invented category paths. This is the original remote website, not a scraped feed, mirrored catalogue, or claim of independent playing permissions. The other user-suggested domains (DiziBox, DiziYou, DiziBox İzle, HDFilmDiziİzle) remain candidates, not native stream integrations. A WebView that opens a site's own page does not demonstrate that any film/episode successfully plays. Their commercial video permissions, authorized API access and in-app streaming have not been established. The app does not bypass DRM, access controls, or source protections, and does not pretend website links are native playback.
 
 ## Validation
 
@@ -26,7 +26,7 @@ The independent Stremio addon adapter in `stremio-sources.js` remains available.
 - `anflix-licensed-episode-smoke.yml` — runs the APK on Android emulator and requires Media3 readiness, playing state and advancing playback timestamp.
 - `anflix-local-file-smoke.yml` — checks SAF file selection and real playback using a locally generated MP4; its result is reported independently from the APK build.
 
-- `anflix-filmmakinesi-webview-smoke.yml` checks the in-app Android activity and page navigation; the website might deny access (including HTTP 451) or restrict its player. Passing this test does **not** prove video playback rights or actual video playback.
+- `anflix-filmmakinesi-webview-smoke.yml` checks the in-app FilmMakinesi Android activity and page navigation; the website might deny access or restrict its player.\n- `anflix-dizilla-webview-smoke.yml` verifies the in-app Dizilla page in Android WebView, its HTTPS navigation and return to ANFLIX. Passing this test does **not** prove video playback rights or actual video playback.
 
 **Passing a build is not the same as passing playback.** Open licensed samples cannot be presented as evidence of streaming rights or function for recent copyrighted TV series.
 
