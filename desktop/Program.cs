@@ -56,10 +56,16 @@ internal sealed class AnflixWindow : Form
                 try { text = args.TryGetWebMessageAsString(); }
                 catch { return; }
                 const string prefix = "ANFLIX_FILMMAKINESI:";
-                if (!text.StartsWith(prefix, StringComparison.Ordinal)) return;
-                var section = text[prefix.Length..];
-                if (section is not ("home" or "movies" or "series")) return;
-                BeginInvoke(() => new FilmMakinesiWindow(section).Show(this));
+                if (text.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    var section = text[prefix.Length..];
+                    if (section is not ("home" or "movies" or "series")) return;
+                    BeginInvoke(() => new FilmMakinesiWindow(section).Show(this));
+                }
+                else if (text == "ANFLIX_DIZILLA:home")
+                {
+                    BeginInvoke(() => new FilmMakinesiWindow("home", "dizilla").Show(this));
+                }
             };
             browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
             browser.CoreWebView2.Settings.AreDevToolsEnabled = false;
@@ -102,6 +108,7 @@ internal sealed class FilmMakinesiWindow : Form
     private const string Home = "https://filmmakinesi.to/";
     private const string Movies = "https://filmmakinesi.to/filmler-1/";
     private const string Series = "https://filmmakinesi.to/yabanci-dizi-izle-1/";
+    private const string DizillaHome = "https://dizilla.la/";
 
     private readonly WebView2 site = new() { Dock = DockStyle.Fill };
     private readonly FlowLayoutPanel navigation = new()
@@ -114,12 +121,17 @@ internal sealed class FilmMakinesiWindow : Form
         BackColor = Color.FromArgb(24, 18, 27)
     };
     private readonly string initial;
+    private readonly string home;
+    private readonly string siteName;
     private bool fullscreen;
 
-    public FilmMakinesiWindow(string section)
+    public FilmMakinesiWindow(string section, string siteKey = "film")
     {
-        initial = section == "series" ? Series : section == "movies" ? Movies : Home;
-        Text = "ANFLIX · FilmMakinesi (web)";
+        bool dizilla = siteKey == "dizilla";
+        home = dizilla ? DizillaHome : Home;
+        siteName = dizilla ? "Dizilla" : "FilmMakinesi";
+        initial = dizilla ? DizillaHome : section == "series" ? Series : section == "movies" ? Movies : Home;
+        Text = "ANFLIX · " + siteName + " (web)";
         MinimumSize = new Size(600, 420);
         Size = new Size(1180, 800);
         BackColor = Color.FromArgb(12, 11, 17);
@@ -130,9 +142,12 @@ internal sealed class FilmMakinesiWindow : Form
             if (site.CoreWebView2?.CanGoBack == true) site.CoreWebView2.GoBack();
             else Close();
         }));
-        navigation.Controls.Add(Button("Ana sayfa", () => Navigate(Home)));
-        navigation.Controls.Add(Button("Filmler", () => Navigate(Movies)));
-        navigation.Controls.Add(Button("Diziler", () => Navigate(Series)));
+        navigation.Controls.Add(Button("Ana sayfa", () => Navigate(home)));
+        if (!dizilla)
+        {
+            navigation.Controls.Add(Button("Filmler", () => Navigate(Movies)));
+            navigation.Controls.Add(Button("Diziler", () => Navigate(Series)));
+        }
         navigation.Controls.Add(Button("↻ Yenile", () => site.CoreWebView2?.Reload()));
         navigation.Controls.Add(Button("✕ Kapat", Close));
 
@@ -195,7 +210,7 @@ internal sealed class FilmMakinesiWindow : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "FilmMakinesi WebView2 içinde başlatılamadı.\n\n" + ex.Message,
+            MessageBox.Show(this, siteName + " WebView2 içinde başlatılamadı.\n\n" + ex.Message,
                 "ANFLIX", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
