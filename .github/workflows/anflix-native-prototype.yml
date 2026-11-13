@@ -29,8 +29,8 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: ''
-      - name: Install Android 37
-        run: sdkmanager --install 'platforms;android-37' 'build-tools;36.0.0' 'platform-tools'
+      - name: Install Android 36
+        run: sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
       - name: Brand distinct ANFLIX prototype without overwriting original
         shell: bash
         run: |
@@ -40,7 +40,9 @@ jobs:
           gradle = root/'app/build.gradle.kts'
           src = gradle.read_text()
           assert 'applicationId = "com.ivor.openstream"' in src
-          gradle.write_text(src.replace('applicationId = "com.ivor.openstream"', 'applicationId = "app.anflix.nativepreview"'))
+          assert 'compileSdk = 37' in src
+          src = src.replace('applicationId = "com.ivor.openstream"', 'applicationId = "app.anflix.nativepreview"')
+          gradle.write_text(src.replace('compileSdk = 37', 'compileSdk = 36'))
           strings = root/'app/src/main/res/values/strings.xml'
           s = strings.read_text()
           assert '<string name="app_name">OpenStream</string>' in s
