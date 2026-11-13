@@ -1,11 +1,11 @@
 name: ANFLIX Native Android emulator smoke test
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - '.github/workflows/anflix-emulator-smoke.yml'
-      - '.github/scripts/anflix-smoke.sh'
   workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: 'Successful ANFLIX Native APK build run ID'
+        required: true
+        type: string
   workflow_run:
     workflows: [ "Build ANFLIX Native Prototype (OpenStream MIT)" ]
     types: [ completed ]
@@ -14,6 +14,7 @@ permissions:
   actions: read
 jobs:
   emulator-smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -21,13 +22,13 @@ jobs:
       - name: Download exact native preview APK artifact
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          SOURCE_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.source_run_id || github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          run_id="${SOURCE_RUN_ID:-43464823899}"
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name ANFLIX_NativePreview_v0.1_debug_APK --dir preview
-          test -s preview/ANFLIX_NativePreview_v0.1_debug.apk
-          (cd preview && sha256sum -c ANFLIX_NativePreview_v0.1_debug.sha256)
+          run_id="$SOURCE_RUN_ID"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name ANFLIX_NativePreview_v0.2_debug_APK --dir preview
+          test -s preview/ANFLIX_NativePreview_v0.2_debug.apk
+          (cd preview && sha256sum -c ANFLIX_NativePreview_v0.2_debug.sha256)
       - name: Java for emulator tooling
         uses: actions/setup-java@v4
         with:
@@ -51,7 +52,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_NativePreview_v0.1_EmulatorEvidence
+          name: ANFLIX_NativePreview_v0.2_EmulatorEvidence
           path: emulator-evidence/
           retention-days: 14
           if-no-files-found: warn
