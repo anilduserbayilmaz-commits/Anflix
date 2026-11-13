@@ -18,7 +18,7 @@ import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
 
-/** A full-screen, native Media3 player for verified HTTPS video links. */
+/** A full-screen, native Media3 player for verified HTTPS or SAF-granted local media. */
 public final class NativePlayerActivity extends Activity {
   private ExoPlayer player;
   private TextView message;
@@ -34,7 +34,11 @@ public final class NativePlayerActivity extends Activity {
     mediaId = getIntent().getStringExtra("mediaId");
     if (mediaId == null) mediaId = "";
     Uri uri = url == null ? Uri.EMPTY : Uri.parse(url);
-    if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
+    boolean localDocument = getIntent().getBooleanExtra("localMedia", false);
+    boolean validUri = localDocument
+      ? "content".equalsIgnoreCase(uri.getScheme()) && uri.getAuthority() != null
+      : "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null;
+    if (!validUri) {
       finish();
       return;
     }
