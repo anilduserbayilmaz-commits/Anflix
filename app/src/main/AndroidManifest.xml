@@ -3,15 +3,17 @@
   <uses-permission android:name="android.permission.INTERNET" />
   <application android:allowBackup="false" android:usesCleartextTraffic="false"
       android:label="ANFLIX" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <!-- Launch directly into ANFLIX's two persistent website tabs; the legacy
+         catalog remains accessible as a secondary internal activity. -->
     <activity android:name=".MainActivity" android:exported="true"
+        android:configChanges="orientation|screenSize|keyboardHidden" />
+    <activity android:name=".NativePlayerActivity" android:exported="false" android:screenOrientation="sensor" />
+    <activity android:name=".FilmMakinesiActivity" android:exported="true"
         android:configChanges="orientation|screenSize|keyboardHidden">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
-    <activity android:name=".NativePlayerActivity" android:exported="false" android:screenOrientation="sensor" />
-    <activity android:name=".FilmMakinesiActivity" android:exported="false"
-        android:configChanges="orientation|screenSize|keyboardHidden" />
   </application>
 </manifest>
