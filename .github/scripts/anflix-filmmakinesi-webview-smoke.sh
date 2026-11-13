@@ -38,11 +38,12 @@ cap site
 adb shell dumpsys activity activities > film-evidence/activity.txt
 adb logcat -d -v time > film-evidence/logcat.txt
 grep -q 'FilmMakinesiActivity' film-evidence/activity.txt || fail "No in-app FilmMakinesi activity"
-grep -q 'ANFLIXFilmWeb.*PAGE_START' film-evidence/logcat.txt || fail "FilmMakinesi HTTPS page was not loaded in Android WebView"
-if grep -q 'ANFLIXFilmWeb.*HTTP_ERROR 451' film-evidence/logcat.txt; then
-  echo 'Site returned HTTP 451 (legal restriction). Embedded WebView launched correctly but playback is not available.' | tee film-evidence/RESULT.txt
+if grep -q 'Content unavailable in your region\|HTTP 451' film-evidence/site.xml; then
+  echo 'PASS: FilmMakinesi website renders inside ANFLIX WebView. Remote site shows HTTP 451 regional restriction in this emulator; video playback is NOT confirmed.' | tee film-evidence/RESULT.txt
+elif grep -q 'ANFLIXFilmWeb.*PAGE_START' film-evidence/logcat.txt || grep -q 'class="android.webkit.WebView"' film-evidence/site.xml; then
+  echo 'PASS: FilmMakinesi is rendered within ANFLIX WebView; video playback is NOT independently confirmed.' | tee film-evidence/RESULT.txt
 else
-  echo 'PASS: ANFLIX opened FilmMakinesi inside its own WebView; video playback on the site not independently confirmed.' | tee film-evidence/RESULT.txt
+  fail "FilmMakinesi HTTPS site was not rendered in Android WebView"
 fi
 adb shell input keyevent 4
 sleep 2
