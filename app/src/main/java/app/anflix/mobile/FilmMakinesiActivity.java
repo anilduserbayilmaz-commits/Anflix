@@ -196,8 +196,12 @@ public final class FilmMakinesiActivity extends Activity {
       }
       @Override public void onHideCustomView() { hideFullscreen(); }
     });
-    if (state != null) browser.restoreState(state);
-    else navigate(HOME);
+    if (state != null && browser.restoreState(state) != null) {
+      // Restore this site's navigation state on rotation.
+    } else {
+      String section = getIntent().getStringExtra("section");
+      navigate("series".equals(section) ? SERIES : "movies".equals(section) ? MOVIES : HOME);
+    }
   }
 
   private void hideFullscreen() {
