@@ -158,3 +158,22 @@ test('Android file picker is callable from ANFLIX while native bridge handles th
  app.window.anflixDebug.pickLocalVideo();
  assert.equal(called,1);
 });
+
+test('FilmMakinesi is a real ANFLIX in-app source entry, not a fake metadata stream', async()=>{
+ const app=boot(async()=>({metas:[]}));
+ await sleep(100);
+ assert.match(app.nodes.get('main').innerHTML,/openFilm/);
+ assert.match(app.nodes.get('main').innerHTML,/FilmMakinesi/);
+ assert.match(html,/data-page="film"/);
+ assert.match(html,/FilmMakinesi'nde ara/);
+});
+
+test('FilmMakinesi source launches separate Android browser via native bridge',async()=>{
+ const app=boot(async()=>({metas:[]}));
+ await sleep(100);
+ const launched=[];
+ app.window.ANFLIX_NATIVE.openFilmMakinesi=section=>launched.push(section);
+ app.window.anflixDebug.openFilmMakinesi('series');
+ app.window.anflixDebug.openFilmMakinesi('movies');
+ assert.deepEqual(launched,['series','movies']);
+});
