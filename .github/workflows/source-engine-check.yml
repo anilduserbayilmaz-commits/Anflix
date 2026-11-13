@@ -18,4 +18,4 @@ jobs:
         with:
           node-version: '22'
       - name: Verify exact-match and source-health rules
-        run: node --test engine/source-engine.test.mjs
+        run: node --test engine/*.test.mjs

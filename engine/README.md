@@ -25,3 +25,16 @@ Research found two different non-drop-in integration styles:
 - Batuhan4/fullhdfilmizlesene-stremio is a **self-hosted Node/Stremio service** (MIT), documented for the earlier **.nz** domain, while the URL supplied for investigation ends in **.now**. Its own README describes an HLS proxy for origin/referer requirements. It is not a standalone APK library or a verified current source; successful Android/Windows movie playback was not demonstrated.
 
 Therefore the technical discovery is **not** evidence of a working one-tap film source. No unaudited third-party scraper code or proxy is embedded into ANFLIX. Any future integration must have clear distribution/streaming permission, pass current-domain and title matching checks, and prove playback on the actual device. The engine's source probes cannot assert rights or final video decodability.
+
+
+## Integrated Stremio manifest adapter (2026-11-13)
+
+The Android and Windows user interfaces now load:
+- \`app/src/main/assets/provider-registry.js\` — a developer-controlled provider list.
+- \`app/src/main/assets/stremio-sources.js\` — an HTTPS-only Stremio manifest + stream API adapter.
+
+The movie detail screen calls this adapter automatically, with the IMDb/episode ID. It rejects torrents, non-HTTPS URLs and external-player references. Streams returned by an addon are **unverified**, not guaranteed to work. The end user never has to enter provider URLs.
+
+**Important limitation:** The registry is deliberately EMPTY until a provider's streaming rights and actual endpoint are independently verified. Consequently this change **does not** make new commercial films stream for free. UI returns an accurate "no verified provider configured" message. The prior test film and public Archive adapters are not presented as a substitute for current releases.
+
+This is a genuinely wired-in adapter, not merely a detached design. Test with \`node --test engine/*.test.mjs\`; Android and Windows build workflows include the new bundled scripts.
