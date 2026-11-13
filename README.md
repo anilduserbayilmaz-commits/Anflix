@@ -1,27 +1,31 @@
 # ANFLIX
 
-Android and Windows personal media discovery/player experiment.
+Android-first movie/TV catalogue and in-app Media3 player. The interface stays inside ANFLIX; no site-opening buttons are used as a substitute for genuine playback.
 
-## Current build status
-- Current Android development track: V1.2.3 RC2 (Cinemeta metadata, cached offline catalog, local favourites/progress, player shell). No TMDb API key or account is required. This is a build candidate until Android test evidence is confirmed.
-- Experimental Stremio manifest + stream adapter is now **wired into the detail screen** on main, but no rights-cleared current-film streaming provider is enabled yet. No new APK is labelled a working film streaming app.
-- User-entered website, video and addon URLs are not required or shown.
-- When there is no provider, film details disable the play button instead of promising a video that does not exist.
-- Source engine is shared through the Android bundled JS and Windows WebView2 assets. 
+## Current Android track
 
-## TMDb decision (2026-11-13)
-- The separate OpenStream native prototype relied on a rejected TMDb `DEMO_KEY` and failed its catalog emulator smoke test. This experiment is **paused**, not the active ANFLIX product path.
-- The active Android app uses Cinemeta for movie/TV metadata and stores the latest successful catalog on the device. Searches tolerate one of the movie/series endpoints failing.
-- Selecting a title triggers automatic source resolution where a verified developer-managed provider exists; no provider is currently configured for recent commercial films.
+- **v1.2.8 RC7 development**: provider-based catalogue, title search, season/episode selection, exact stream resolution, progress tracking and continue-watching rows.
+- Bundled licensed content provider: **Caminandes**, three Blender Studio short animation episodes with direct HTTPS media links hosted by Internet Archive. A previous RC6 build passed automated Android 35 emulator playback checks for episode 1. RC7 must pass the same checks before being considered device-tested.
+- Cinemeta supplies metadata, posters, descriptions and ratings for popular films/series, **not video streams**. A title in the metadata catalogue is not a promise of available playback.
+- No TMDb key, sign-in or viewer-entered provider URL required.
 
-## Testing
-- `node --test engine/*.test.mjs` verifies matching, URL filtering and Stremio response handling with mock servers.
-- GitHub Actions compiles Android and Windows artifacts; compilation and unit tests are **not device playback evidence**.
-- Commercial streaming rights, playback availability and continuous on-device playback have not been verified.
+## Source architecture
 
-## References
-- Stremio HTTP add-on protocol: https://stremio.github.io/stremio-addon-sdk/protocol.html
-- Source adapter: `app/src/main/assets/stremio-sources.js`
-- Developer-managed registry: `app/src/main/assets/provider-registry.js`
-- Existing independent exact-match/probe prototype: `engine/source-engine.mjs`
-- License/access concerns: `docs/SOURCE_ENGINE_INVESTIGATION_2026-11-13.md`
+The bundled `app/src/main/assets/anflix-content-engine.js` adds an explicit content-source contract with `catalog()`, `search(query)`, `get(id)`, and `resolve(type,id,episodeId)`. Developer-managed providers must be approved, identify the exact work/episode, provide permitted HTTPS stream URLs, and attach rights-cleared metadata. The internal player opens the resolved file; it does **not** open external movie websites.
+
+The independent Stremio addon adapter in `stremio-sources.js` remains available. Its registry at `provider-registry.js` is deliberately empty while suitable licensed providers have not been validated.
+
+The user-suggested domains (DiziBox, DiziYou, Film Makinesi, DiziBox İzle, HDFilmDiziİzle) are **candidate sources, not integrations**. Their commercial video permissions, authorized API access and in-app streaming have not been established. The app does not bypass DRM, access controls, or source protections, and does not pretend website links are native playback.
+
+## Validation
+
+- `node --test app/*.test.mjs` — catalog cache, metadata, source matching, episode selection, rights gate and HTTPS filters.
+- `node --test engine/*.test.mjs` — independent exact-title/stream verification prototype.
+- GitHub Actions `android-debug.yml` — builds a versioned APK and verifies signing.
+- `anflix-licensed-episode-smoke.yml` — runs the APK on Android emulator and requires Media3 readiness, playing state and advancing playback timestamp.
+
+**Passing a build is not the same as passing playback.** Open licensed samples cannot be presented as evidence of streaming rights or function for recent copyrighted TV series.
+
+## Project note
+
+Future extensions should add sources through documented, permitted interfaces and reuse the same ANFLIX home/search/detail/playback UI. The paused TMDb-dependent native prototype is not the active development path.
