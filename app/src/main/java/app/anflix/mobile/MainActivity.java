@@ -132,6 +132,14 @@ public class MainActivity extends Activity {
       }
     });
     web.addJavascriptInterface(new Object() {
+      @JavascriptInterface public void openFilmMakinesi(String section) {
+        runOnUiThread(() -> {
+          Intent page = new Intent(MainActivity.this, FilmMakinesiActivity.class);
+          String route = "series".equals(section) ? "series" : "movies".equals(section) ? "movies" : "home";
+          page.putExtra("section", route);
+          startActivity(page);
+        });
+      }
       @JavascriptInterface public void pickLocalVideo() {
         runOnUiThread(() -> MainActivity.this.pickLocalVideo());
       }
