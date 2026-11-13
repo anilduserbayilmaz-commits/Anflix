@@ -58,7 +58,9 @@ function render(){let h=state.page==='home'?home():state.page==='search'?searchP
 function openFilmMakinesi(section='home'){
  const native=window.ANFLIX_NATIVE;
  if(native&&typeof native.openFilmMakinesi==='function')native.openFilmMakinesi(section);
- else toast('FilmMakinesi web görünümü şu an Android sürümünde kullanılabilir.');
+ else if(window.chrome&&window.chrome.webview&&typeof window.chrome.webview.postMessage==='function')
+   window.chrome.webview.postMessage('ANFLIX_FILMMAKINESI:'+(section==='series'?'series':section==='movies'?'movies':'home'));
+ else toast('FilmMakinesi web görünümü yalnızca ANFLIX Android/Windows uygulamasında kullanılabilir.');
 }
 function bind(){document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>openDetail(b.dataset.item));let x=el('openFilm');if(x)x.onclick=()=>openFilmMakinesi('home');x=el('pickVideo');if(x)x.onclick=pickLocalVideo; x=el('goFree');if(x)x.onclick=()=>go('sources');x=el('goSearch');if(x)x.onclick=()=>go('search');x=el('retry');if(x)x.onclick=loadCatalog;x=el('retryArchive');if(x)x.onclick=loadArchiveCatalog;
 x=el('searchInput');if(x)x.oninput=e=>{state.search=e.currentTarget.value;searchDebounced()};x=el('clearProgress');if(x)x.onclick=()=>{state.favs=[];state.progress={};write('favs',[]);write('progress',{});render();toast('Favoriler ve ilerleme temizlendi.')};}
