@@ -1,0 +1,74 @@
+name: ANFLIX Native Android emulator smoke test
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/anflix-emulator-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  emulator-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact native preview APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 43464823899 --repo "$GITHUB_REPOSITORY" --name ANFLIX_NativePreview_v0.1_debug_APK --dir preview
+          test -s preview/ANFLIX_NativePreview_v0.1_debug.apk
+          sha256sum -c preview/ANFLIX_NativePreview_v0.1_debug.sha256
+      - name: Java for emulator tooling
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Enable KVM hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Boot Pixel emulator, launch app, and capture actual UI
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            mkdir -p emulator-evidence
+            adb shell wm size 432x960
+            adb install -r preview/ANFLIX_NativePreview_v0.1_debug.apk
+            adb logcat -c
+            adb shell am start -W -n app.anflix.nativepreview.debug/com.ivor.openstream.MainActivity | tee emulator-evidence/launch.txt
+            sleep 25
+            adb exec-out screencap -p > emulator-evidence/home.png
+            adb shell uiautomator dump /sdcard/anflix-home.xml || true
+            adb pull /sdcard/anflix-home.xml emulator-evidence/home.xml || true
+            adb shell input tap 106 916
+            sleep 14
+            adb exec-out screencap -p > emulator-evidence/search.png
+            adb shell uiautomator dump /sdcard/anflix-search.xml || true
+            adb pull /sdcard/anflix-search.xml emulator-evidence/search.xml || true
+            adb logcat -d -v time > emulator-evidence/logcat.txt
+            adb shell dumpsys activity activities > emulator-evidence/activities.txt
+            if grep -qiE "Couldn't reach the catalog|Search didn't go through" emulator-evidence/*.xml; then
+              echo "FAIL: catalog or search unavailable on Android emulator" | tee emulator-evidence/RESULT.txt
+              exit 1
+            else
+              echo "UI launched; inspect screenshots and logs for catalog state; playback not yet verified" | tee emulator-evidence/RESULT.txt
+            fi
+      - name: Upload emulator screenshots and runtime logs (including on failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANFLIX_NativePreview_v0.1_EmulatorEvidence
+          path: emulator-evidence/
+          retention-days: 14
+          if-no-files-found: warn
