@@ -177,3 +177,14 @@ test('FilmMakinesi source launches separate Android browser via native bridge',a
  app.window.anflixDebug.openFilmMakinesi('movies');
  assert.deepEqual(launched,['series','movies']);
 });
+
+test('Windows host receives FilmMakinesi route through WebView2 messaging', async()=>{
+ const app=boot(async()=>({metas:[]}));
+ await sleep(90);
+ const messages=[];
+ delete app.window.ANFLIX_NATIVE.openFilmMakinesi;
+ app.window.chrome={webview:{postMessage:x=>messages.push(x)}};
+ app.window.anflixDebug.openFilmMakinesi('series');
+ app.window.anflixDebug.openFilmMakinesi('movies');
+ assert.deepEqual(messages,['ANFLIX_FILMMAKINESI:series','ANFLIX_FILMMAKINESI:movies']);
+});
