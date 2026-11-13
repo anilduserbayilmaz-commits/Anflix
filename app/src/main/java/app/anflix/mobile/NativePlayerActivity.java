@@ -11,6 +11,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -24,6 +25,8 @@ public final class NativePlayerActivity extends Activity {
   private String mediaId = "";
   private final Handler loadingHandler = new Handler(Looper.getMainLooper());
   private Runnable pendingNotice;
+  private static final String TAG = "ANFLIXPlayer";
+  private Runnable playbackProbe;
 
   @Override public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -65,6 +68,10 @@ public final class NativePlayerActivity extends Activity {
     player.addListener(new Player.Listener() {
       @Override public void onPlaybackStateChanged(int state) {
         if (state == Player.STATE_READY) {
+          Log.i(TAG, "STATE_READY mediaId="+mediaId+" durationMs="+player.getDuration());
+          if (playbackProbe != null) loadingHandler.removeCallbacks(playbackProbe);
+          playbackProbe = () -> { if (player != null) Log.i(TAG,"POSITION mediaId="+mediaId+" positionMs="+player.getCurrentPosition()+" playing="+player.isPlaying()); };
+          loadingHandler.postDelayed(playbackProbe, 10000);
           message.setVisibility(TextView.GONE);
           if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
         } else if (state == Player.STATE_BUFFERING) {
@@ -72,7 +79,9 @@ public final class NativePlayerActivity extends Activity {
           message.setVisibility(TextView.VISIBLE);
         }
       }
+      @Override public void onIsPlayingChanged(boolean isPlaying) { Log.i(TAG,"IS_PLAYING="+isPlaying+" mediaId="+mediaId); }
       @Override public void onPlayerError(PlaybackException error) {
+        Log.e(TAG,"PLAYER_ERROR mediaId="+mediaId+" code="+error.getErrorCodeName(),error);
         if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
         message.setText("Video açılamadı: " + error.getErrorCodeName() +
           "\nKaynak bağlantısı veya video sunucusu çalışmıyor olabilir.");
@@ -101,6 +110,7 @@ public final class NativePlayerActivity extends Activity {
   }
   @Override public void onDestroy() {
     if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
+    if (playbackProbe != null) loadingHandler.removeCallbacks(playbackProbe);
     if (player != null) {
       player.release();
       player = null;
