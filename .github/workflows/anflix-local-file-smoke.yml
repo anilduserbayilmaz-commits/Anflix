@@ -34,8 +34,8 @@ jobs:
             RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow android-debug.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           fi
           echo "Build source run $RUN_ID"
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ANFLIX_v1.3.1_RC10_debug_APK --dir preview
-          (cd preview && sha256sum -c ANFLIX_v1.3.1_RC10_debug.sha256)
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ANFLIX_v1.3.2_RC11_debug_APK --dir preview
+          (cd preview && sha256sum -c ANFLIX_v1.3.2_RC11_debug.sha256)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -60,7 +60,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_RC10_LocalVideo_EmulatorEvidence
+          name: ANFLIX_RC11_LocalVideo_EmulatorEvidence
           path: local-evidence/
           retention-days: 14
           if-no-files-found: warn
