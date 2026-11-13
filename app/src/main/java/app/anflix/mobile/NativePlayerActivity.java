@@ -69,9 +69,17 @@ public final class NativePlayerActivity extends Activity {
       @Override public void onPlaybackStateChanged(int state) {
         if (state == Player.STATE_READY) {
           Log.i(TAG, "STATE_READY mediaId="+mediaId+" durationMs="+player.getDuration());
-          if (playbackProbe != null) loadingHandler.removeCallbacks(playbackProbe);
-          playbackProbe = () -> { if (player != null) Log.i(TAG,"POSITION mediaId="+mediaId+" positionMs="+player.getCurrentPosition()+" playing="+player.isPlaying()); };
-          loadingHandler.postDelayed(playbackProbe, 10000);
+          if (playbackProbe == null) {
+            playbackProbe = new Runnable() {
+              @Override public void run() {
+                if (player != null) {
+                  Log.i(TAG,"POSITION mediaId="+mediaId+" positionMs="+player.getCurrentPosition()+" playing="+player.isPlaying());
+                  loadingHandler.postDelayed(this, 3000);
+                }
+              }
+            };
+            loadingHandler.postDelayed(playbackProbe, 3000);
+          }
           message.setVisibility(TextView.GONE);
           if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
         } else if (state == Player.STATE_BUFFERING) {
