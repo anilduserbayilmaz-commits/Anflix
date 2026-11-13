@@ -7,10 +7,10 @@ cap() {
   adb shell uiautomator dump "/sdcard/$1.xml" >/dev/null || true
   adb pull "/sdcard/$1.xml" "film-evidence/$1.xml" >/dev/null || true
 }
-test -s preview/ANFLIX_v1.3.1_RC10_debug.apk || fail "APK missing"
+test -s preview/ANFLIX_v1.3.2_RC11_debug.apk || fail "APK missing"
 adb shell wm size 432x960
 adb shell wm density 160
-adb install -r preview/ANFLIX_v1.3.1_RC10_debug.apk || fail "Install failed"
+adb install -r preview/ANFLIX_v1.3.2_RC11_debug.apk || fail "Install failed"
 adb logcat -c
 adb shell am start -W -n app.anflix.mobile/.MainActivity | tee film-evidence/launch.txt
 sleep 35
