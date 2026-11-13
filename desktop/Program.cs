@@ -10,7 +10,7 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new AnflixWindow());
+        Application.Run(new FilmMakinesiWindow());
     }
 }
 
@@ -105,112 +105,141 @@ internal sealed class AnflixWindow : Form
 /// </summary>
 internal sealed class FilmMakinesiWindow : Form
 {
-    private const string Home = "https://filmmakinesi.to/";
-    private const string Movies = "https://filmmakinesi.to/filmler-1/";
-    private const string Series = "https://filmmakinesi.to/yabanci-dizi-izle-1/";
-    private const string DizillaHome = "https://dizilla.la/";
+    private static readonly string[] Home =
+    {
+        "https://dizilla.la/",
+        "https://filmmakinesi.to/"
+    };
+    private static readonly string[] Titles = { "Dizilla", "FilmMakinesi" };
+    private const string FilmMovies = "https://filmmakinesi.to/filmler-1/";
+    private const string FilmSeries = "https://filmmakinesi.to/yabanci-dizi-izle-1/";
 
-    private readonly WebView2 site = new() { Dock = DockStyle.Fill };
-    private readonly FlowLayoutPanel navigation = new()
+    private readonly TabControl tabs = new()
+    {
+        Dock = DockStyle.Fill,
+        Font = new Font("Segoe UI", 12, FontStyle.Bold)
+    };
+    private readonly WebView2[] views = { new() { Dock = DockStyle.Fill }, new() { Dock = DockStyle.Fill } };
+    private readonly FlowLayoutPanel header = new()
     {
         Dock = DockStyle.Top,
-        Height = 52,
+        Height = 54,
         FlowDirection = FlowDirection.LeftToRight,
         WrapContents = false,
         AutoScroll = true,
         BackColor = Color.FromArgb(24, 18, 27)
     };
-    private readonly string initial;
-    private readonly string home;
-    private readonly string siteName;
+    private readonly string[] initial = (string[])Home.Clone();
     private bool fullscreen;
 
-    public FilmMakinesiWindow(string section, string siteKey = "film")
+    public FilmMakinesiWindow(string section = "home", string siteKey = "dizilla")
     {
-        bool dizilla = siteKey == "dizilla";
-        home = dizilla ? DizillaHome : Home;
-        siteName = dizilla ? "Dizilla" : "FilmMakinesi";
-        initial = dizilla ? DizillaHome : section == "series" ? Series : section == "movies" ? Movies : Home;
-        Text = "ANFLIX · " + siteName + " (web)";
+        var preferred = siteKey == "film" ? 1 : 0;
+        if (preferred == 1)
+            initial[1] = section == "series" ? FilmSeries : section == "movies" ? FilmMovies : Home[1];
+
+        Text = "ANFLIX · Dizilla / FilmMakinesi";
         MinimumSize = new Size(600, 420);
-        Size = new Size(1180, 800);
+        Size = new Size(1240, 820);
         BackColor = Color.FromArgb(12, 11, 17);
-        StartPosition = FormStartPosition.CenterParent;
+        StartPosition = FormStartPosition.CenterScreen;
 
-        navigation.Controls.Add(Button("‹ Geri", () =>
+        var brand = new Label
         {
-            if (site.CoreWebView2?.CanGoBack == true) site.CoreWebView2.GoBack();
-            else Close();
-        }));
-        navigation.Controls.Add(Button("Ana sayfa", () => Navigate(home)));
-        if (!dizilla)
-        {
-            navigation.Controls.Add(Button("Filmler", () => Navigate(Movies)));
-            navigation.Controls.Add(Button("Diziler", () => Navigate(Series)));
-        }
-        navigation.Controls.Add(Button("↻ Yenile", () => site.CoreWebView2?.Reload()));
-        navigation.Controls.Add(Button("✕ Kapat", Close));
-
-        Controls.Add(site);
-        Controls.Add(navigation);
-        Shown += async (_, _) => await StartSiteAsync();
-    }
-
-    private static Button Button(string name, Action action)
-    {
-        var result = new Button
-        {
-            Text = name, Width = name.Length > 8 ? 115 : 88,
-            Height = 38, FlatStyle = FlatStyle.Flat,
-            ForeColor = Color.White, BackColor = Color.FromArgb(52, 38, 50),
-            Margin = new Padding(4, 6, 4, 4)
+            Text = "ANFLIX", Font = new Font("Segoe UI", 19, FontStyle.Bold),
+            Width = 135, Height = 42, ForeColor = Color.FromArgb(237, 51, 74),
+            TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(4, 4, 4, 0)
         };
-        result.FlatAppearance.BorderSize = 0;
-        result.Click += (_, _) => action();
-        return result;
+        header.Controls.Add(brand);
+        header.Controls.Add(Button("‹ Geri", Back));
+        header.Controls.Add(Button("↻ Yenile", Reload));
+        header.Controls.Add(Button("✕ Çık", Close));
+
+        for (int i = 0; i < views.Length; i++)
+        {
+            var page = new TabPage(Titles[i]) { BackColor = Color.FromArgb(10, 10, 15) };
+            page.Controls.Add(views[i]);
+            tabs.TabPages.Add(page);
+        }
+        Controls.Add(tabs);
+        Controls.Add(header);
+        tabs.SelectedIndex = preferred;
+        tabs.SelectedIndexChanged += async (_, _) => await EnsureTabAsync(tabs.SelectedIndex);
+        Shown += async (_, _) => await EnsureTabAsync(tabs.SelectedIndex);
     }
 
-    private void Navigate(string url)
+    private static Button Button(string title, Action callback)
     {
-        if (site.CoreWebView2 != null) site.CoreWebView2.Navigate(url);
+        var button = new Button
+        {
+            Text = title, Width = 104, Height = 40,
+            Margin = new Padding(4, 6, 4, 4),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(52, 38, 50),
+            ForeColor = Color.White
+        };
+        button.FlatAppearance.BorderSize = 0;
+        button.Click += (_, _) => callback();
+        return button;
     }
 
-    private async Task StartSiteAsync()
+    private WebView2 Active => views[Math.Max(0, tabs.SelectedIndex)];
+
+    private void Back()
     {
+        if (fullscreen) { LeaveFullscreen(); return; }
+        if (Active.CoreWebView2?.CanGoBack == true) Active.CoreWebView2.GoBack();
+        else Close();
+    }
+    private void Reload() => Active.CoreWebView2?.Reload();
+
+    private void LeaveFullscreen()
+    {
+        fullscreen = false;
+        header.Visible = true;
+        tabs.Appearance = TabAppearance.Normal;
+        FormBorderStyle = FormBorderStyle.Sizable;
+        WindowState = FormWindowState.Normal;
+    }
+
+    private async Task EnsureTabAsync(int index)
+    {
+        if (index < 0 || index >= views.Length) return;
+        var view = views[index];
+        if (view.CoreWebView2 != null) return;
         try
         {
-            await site.EnsureCoreWebView2Async();
-            site.CoreWebView2.Settings.AreDevToolsEnabled = false;
-            site.CoreWebView2.Settings.IsStatusBarEnabled = false;
-            site.CoreWebView2.Settings.IsWebMessageEnabled = false;
-            site.CoreWebView2.Settings.IsScriptEnabled = true;
-            site.CoreWebView2.NewWindowRequested += (_, args) =>
+            await view.EnsureCoreWebView2Async();
+            var web = view.CoreWebView2;
+            web.Settings.AreDevToolsEnabled = false;
+            web.Settings.IsStatusBarEnabled = false;
+            web.Settings.IsWebMessageEnabled = false;
+            web.Settings.IsScriptEnabled = true;
+            web.NewWindowRequested += (_, args) => { args.Handled = true; };
+            web.NavigationStarting += (_, args) =>
             {
-                // The remote site cannot open popup or advertising windows.
-                args.Handled = true;
-            };
-            site.CoreWebView2.NavigationStarting += (_, args) =>
-            {
-                if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var target) ||
-                    target.Scheme != Uri.UriSchemeHttps)
-                {
+                if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri) ||
+                    uri.Scheme != Uri.UriSchemeHttps)
                     args.Cancel = true;
-                }
             };
-            site.CoreWebView2.ContainsFullScreenElementChanged += (_, _) =>
+            web.ContainsFullScreenElementChanged += (_, _) =>
             {
-                bool shouldFullscreen = site.CoreWebView2.ContainsFullScreenElement;
-                if (shouldFullscreen == fullscreen) return;
-                fullscreen = shouldFullscreen;
-                navigation.Visible = !fullscreen;
-                FormBorderStyle = fullscreen ? FormBorderStyle.None : FormBorderStyle.Sizable;
-                WindowState = fullscreen ? FormWindowState.Maximized : FormWindowState.Normal;
+                if (tabs.SelectedIndex != index) return;
+                if (web.ContainsFullScreenElement)
+                {
+                    fullscreen = true;
+                    header.Visible = false;
+                    tabs.Appearance = TabAppearance.FlatButtons;
+                    FormBorderStyle = FormBorderStyle.None;
+                    WindowState = FormWindowState.Maximized;
+                }
+                else if (fullscreen) LeaveFullscreen();
             };
-            site.CoreWebView2.Navigate(initial);
+            web.Navigate(initial[index]);
         }
-        catch (Exception ex)
+        catch (Exception e)
         {
-            MessageBox.Show(this, siteName + " WebView2 içinde başlatılamadı.\n\n" + ex.Message,
+            MessageBox.Show(this, Titles[index] + " açılırken sorun oluştu:\n\n" + e.Message,
                 "ANFLIX", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
