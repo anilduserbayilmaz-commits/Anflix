@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const activity = readFileSync(new URL('./src/main/java/app/anflix/mobile/FilmMakinesiActivity.java', import.meta.url),'utf8');
+const manifest = readFileSync(new URL('./src/main/AndroidManifest.xml', import.meta.url),'utf8');
+
+test('ANFLIX launcher is the two-tab website shell instead of the unused catalog', () => {
+  assert.match(manifest, /<activity android:name="\.FilmMakinesiActivity" android:exported="true"[\s\S]*?android\.intent\.action\.MAIN/);
+  assert.doesNotMatch(manifest, /<activity android:name="\.MainActivity"[^>]*>[\s\S]*?android\.intent\.action\.MAIN/);
+});
+
+test('Dizilla and FilmMakinesi each retain an independent WebView on tab switches', () => {
+  assert.match(activity, /private final WebView\[\] sites = new WebView\[2\]/);
+  assert.match(activity, /tabButtons\[DIZILLA\]/);
+  assert.match(activity, /tabButtons\[FILM\]/);
+  assert.match(activity, /WebView page = createBrowser\(index, true\)/);
+  assert.match(activity, /sites\[active\]\.setVisibility\(View\.GONE\)/);
+  assert.match(activity, /Log\.i\("ANFLIXTabs", "ACTIVE "/);
+});
+
+test('Android status bar insets and exits are first-class controls', () => {
+  assert.match(activity, /WindowInsets\.Type\.statusBars\(\) \| WindowInsets\.Type\.navigationBars\(\)/);
+  assert.match(activity, /"✕", this::finish/);
+  assert.match(activity, /this::back/);
+  assert.match(activity, /this::reload/);
+  assert.match(activity, /root\.requestApplyInsets\(\)/);
+});
+
+test('Remote website WebViews never get a native JavascriptInterface', () => {
+  assert.doesNotMatch(activity, /addJavascriptInterface/);
+  assert.match(activity, /setAllowFileAccess\(false\)/);
+  assert.match(activity, /setMixedContentMode\(WebSettings\.MIXED_CONTENT_NEVER_ALLOW\)/);
+  assert.match(activity, /"https"\.equalsIgnoreCase\(url\.getScheme\(\)\)/);
+});
