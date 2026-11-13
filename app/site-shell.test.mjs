@@ -6,7 +6,8 @@ const manifest = readFileSync(new URL('./src/main/AndroidManifest.xml', import.m
 
 test('ANFLIX launcher is the two-tab website shell instead of the unused catalog', () => {
   assert.match(manifest, /<activity android:name="\.FilmMakinesiActivity" android:exported="true"[\s\S]*?android\.intent\.action\.MAIN/);
-  assert.doesNotMatch(manifest, /<activity android:name="\.MainActivity"[^>]*>[\s\S]*?android\.intent\.action\.MAIN/);
+  assert.match(manifest, /<activity android:name="\.MainActivity"[^>]*\/>/);
+  assert.equal((manifest.match(/android\.intent\.action\.MAIN/g) || []).length, 1);
 });
 
 test('Dizilla and FilmMakinesi each retain an independent WebView on tab switches', () => {
