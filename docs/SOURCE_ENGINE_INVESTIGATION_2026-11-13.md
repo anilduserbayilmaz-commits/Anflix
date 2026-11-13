@@ -35,3 +35,19 @@ Each provider should expose a narrowly scoped `search(title, year, imdbId)` and 
 
 ## Current status
 This is a **technical research record, not a playback success**. No streaming adapter is activated and no APK is released from this investigation. All on-site playback still requires separate verification in a real browser/device and license checking.
+
+
+## Additional candidate: HDFilmCehennemi (.nl)
+
+User-supplied domain: https://www.hdfilmcehennemi.nl/ .
+
+Third-party project references:
+- https://github.com/Ripplay/cloudstream-repo lists HDFilmCehennemi as a Kotlin CloudStream plugin provider (GPL-3.0).
+- https://github.com/Emre-Kahveci/CloudStreamHub lists a provider mapped to hdfilmcehennemi.nl.
+- https://github.com/Batuhan4/hdfilmcehennemi-stremio is a maintained MIT-licensed fork of a self-hosted Stremio addon, claiming .nl domain support, with a separate server/proxy stack. This addon is **not** a drop-in ANFLIX WebView/Media3 module.
+
+External access limitations: direct retrieval from the site resulted in HTTP 403 (Forbidden); independent monitors have also reported HTTP 451 (regional/legal restriction) and bot challenges. No playable movie URL was verified in ANFLIX. Repository README assertions about working extraction are not independent playback tests.
+
+Security: third-party reputation services flag the domain as suspicious/high risk. Do not bundle or execute arbitrary binaries, trust ad redirects, or enable third-party site scripts without an independent safety review.
+
+Status: **research-only candidate; unverified, disabled**. Do not label new commercial films playable until rights and device playback are confirmed.
