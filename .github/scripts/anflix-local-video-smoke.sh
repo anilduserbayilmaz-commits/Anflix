@@ -43,10 +43,15 @@ sleep 30
 cap home
 coords=$(tap_label "Video dosyamı aç") || fail "ANFLIX has no local video picker button"
 adb shell input tap $coords
-sleep 4
+root_button=""
+for attempt in 1 2 3 4 5 6 7 8; do
+  root_button=$(tap_label "Show roots") && break
+  sleep 2
+done
+[ -n "$root_button" ] || { cap picker-not-opened; fail "Android system file picker did not open"; }
 cap picker
 coords=$(tap_label "ANFLIX_Local_Test") || {
-  adb shell input tap 46 110
+  adb shell input tap $root_button
   sleep 2
   cap drawer
   coords=$(tap_label "Downloads") || fail "Android document picker cannot find Downloads"
