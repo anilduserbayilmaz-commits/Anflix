@@ -13,6 +13,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Check out ANFLIX build validation code
+        uses: actions/checkout@v4
+        with:
+          path: anflix
+          persist-credentials: false
+      - name: Require working TMDB metadata access before any APK build
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: python3 anflix/native-prototype/check-tmdb-key.py
       - name: Check out pinned OpenStream source
         uses: actions/checkout@v4
         with:
@@ -68,17 +77,17 @@ jobs:
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
           "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" | tee badging.txt
           grep -F "package: name='app.anflix.nativepreview.debug'" badging.txt
-          cp "$apk" ANFLIX_NativePreview_v0.1_debug.apk
+          cp "$apk" ANFLIX_NativePreview_v0.2_debug.apk
           cp upstream/LICENSE OPENSTREAM_MIT_LICENSE.txt
-          printf 'Base: OpenStream, Ivorisnoob/OpenStream pinned daede4f1c117fd0d98b6410d7cc3ce28f341c1f4\nAndroid: native Kotlin/Media3, no ANFLIX WebView source engine\nExperimental: movie source availability, TMDB demo key and streaming not verified on a real phone\n' > BUILD_NOTES.txt
-          sha256sum ANFLIX_NativePreview_v0.1_debug.apk > ANFLIX_NativePreview_v0.1_debug.sha256
+          printf 'Base: OpenStream, Ivorisnoob/OpenStream pinned daede4f1c117fd0d98b6410d7cc3ce28f341c1f4\nAndroid: native Kotlin/Media3, no ANFLIX WebView source engine\nExperimental: TMDB catalog preflight passed; movie streaming and playback not verified on a real phone\n' > BUILD_NOTES.txt
+          sha256sum ANFLIX_NativePreview_v0.2_debug.apk > ANFLIX_NativePreview_v0.2_debug.sha256
       - name: Upload experiment
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_NativePreview_v0.1_debug_APK
+          name: ANFLIX_NativePreview_v0.2_debug_APK
           path: |
-            ANFLIX_NativePreview_v0.1_debug.apk
-            ANFLIX_NativePreview_v0.1_debug.sha256
+            ANFLIX_NativePreview_v0.2_debug.apk
+            ANFLIX_NativePreview_v0.2_debug.sha256
             OPENSTREAM_MIT_LICENSE.txt
             BUILD_NOTES.txt
           if-no-files-found: error
