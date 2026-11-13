@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 
 android {
     namespace 'app.anflix.mobile'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'app.anflix.mobile'
         minSdk 26
