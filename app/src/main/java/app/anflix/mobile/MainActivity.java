@@ -132,6 +132,14 @@ public class MainActivity extends Activity {
       }
     });
     web.addJavascriptInterface(new Object() {
+      @JavascriptInterface public void openDizilla() {
+        runOnUiThread(() -> {
+          Intent page = new Intent(MainActivity.this, FilmMakinesiActivity.class);
+          page.putExtra("site", "dizilla");
+          page.putExtra("section", "home");
+          startActivity(page);
+        });
+      }
       @JavascriptInterface public void openFilmMakinesi(String section) {
         runOnUiThread(() -> {
           Intent page = new Intent(MainActivity.this, FilmMakinesiActivity.class);
