@@ -1,5 +1,10 @@
 name: ANFLIX FilmMakinesi WebView emulator smoke
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/anflix-filmmakinesi-webview-smoke.yml'
+      - '.github/scripts/anflix-filmmakinesi-webview-smoke.sh'
   workflow_run:
     workflows: [ "Build ANFLIX Android APK" ]
     types: [ completed ]
@@ -14,7 +19,7 @@ permissions:
   actions: read
 jobs:
   embedded-site:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -25,6 +30,10 @@ jobs:
           RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.source_run_id || github.event.workflow_run.id }}
         run: |
           mkdir -p preview
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow android-debug.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "Testing APK from successful build $RUN_ID"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ANFLIX_v1.3.0_RC9_debug_APK --dir preview
           (cd preview && sha256sum -c ANFLIX_v1.3.0_RC9_debug.sha256)
       - uses: actions/setup-java@v4
