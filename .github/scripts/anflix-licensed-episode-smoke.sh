@@ -29,12 +29,12 @@ matches.sort(key=lambda r:(not r[0],-r[1]))
 print(matches[0][2],matches[0][3])
 PY
 }
-test -s preview/ANFLIX_v1.2.5_RC4_debug.apk || fail "APK missing"
+test -s preview/ANFLIX_v1.2.6_RC5_debug.apk || fail "APK missing"
 adb shell wm size 432x960
-adb install -r preview/ANFLIX_v1.2.5_RC4_debug.apk || fail "Install"
+adb install -r preview/ANFLIX_v1.2.6_RC5_debug.apk || fail "Install"
 adb logcat -c
 adb shell am start -W -n app.anflix.mobile/.MainActivity | tee episode-evidence/launch.txt
-sleep 12
+sleep 55
 cap home
 coords=$(tap_label "Caminandes") || {
   adb shell input swipe 220 810 220 360 420
