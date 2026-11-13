@@ -40,34 +40,53 @@ const NEWEST_YEAR=new Date().getFullYear();
 const MIN_FEATURE_YEAR=NEWEST_YEAR-2;
 function recentTitles(list){const seen=new Set();return list.filter(m=>{const y=releaseYear(m);if(y<MIN_FEATURE_YEAR||y>NEWEST_YEAR||seen.has(m.id))return false;seen.add(m.id);return true}).sort((a,b)=>releaseYear(b)-releaseYear(a))}
 
-function home(){const v=state.status==='loading'?'<div class="state loading">Film ve dizi bilgileri yükleniyor…</div>':state.status==='error'?'<div class="state error">Katalog erişimi başarısız. <button class="btn" id="retry">Yeniden dene</button></div>':'';return `<div class="hero"><div class="hero-inner"><small>ANFLIX · FİLM VE DİZİ KEŞFİ</small><h1>Film ve diziler,<br>tek yerde.</h1><p>Başlıkları keşfet, mevcutsa video kaynağını oynat. Katalogda görünmesi ücretsiz izlenebilir olduğu anlamına gelmez.</p><div class="row"><button id="goSearch" class="btn primary">⌕ Film ara</button></div></div></div>${v}${section('Yeni filmler · '+NEWEST_YEAR+'–'+MIN_FEATURE_YEAR,state.movies,'Cinemeta · oynatma ayrı doğrulanır')}${section('Yeni diziler · '+NEWEST_YEAR+'–'+MIN_FEATURE_YEAR,state.series,'Cinemeta · bilgi kataloğu')}`;}
+function home(){const v=state.status==='loading'?'<div class="state loading">Film ve dizi bilgileri yükleniyor…</div>':state.status==='cached'?'<div class="state">Canlı katalog açılamadı. Son kaydedilen film/dizi listesi gösteriliyor. <button class="btn" id="retry">Tekrar dene</button></div>':state.status==='error'?'<div class="state error">Katalog erişimi başarısız. <button class="btn" id="retry">Yeniden dene</button></div>':'';return `<div class="hero"><div class="hero-inner"><small>ANFLIX · FİLM VE DİZİ KEŞFİ</small><h1>Film ve diziler,<br>tek yerde.</h1><p>Başlıkları keşfet, mevcutsa video kaynağını oynat. Katalogda görünmesi ücretsiz izlenebilir olduğu anlamına gelmez.</p><div class="row"><button id="goSearch" class="btn primary">⌕ Film ara</button></div></div></div>${v}${section('Yeni filmler · '+NEWEST_YEAR+'–'+MIN_FEATURE_YEAR,state.movies,'Cinemeta · oynatma ayrı doğrulanır')}${section('Yeni diziler · '+NEWEST_YEAR+'–'+MIN_FEATURE_YEAR,state.series,'Cinemeta · bilgi kataloğu')}`;}
 function searchPage(){return `<h1>Film ve dizi ara</h1><p class="hint">Cinemeta üzerinden film, dizi ve oyuncu adıyla arama. Oynatma uygunluğu film seçilince otomatik kontrol edilir.</p><input id="searchInput" placeholder="Örn. Interstellar, Breaking Bad…" autocomplete="off" value="${safe(state.search)}"><div id="searchStatus" class="search-status">${state.searchPending?'Aranıyor…':state.search?'Arama sonuçları':'Aramak için başlık yaz.'}</div><div id="searchResults">${cards(state.search?state.searchList:[...state.movies.slice(0,10),...state.series.slice(0,10)])}</div>`}
 function savedPage(){const all=[...state.items.values()];return `<h1>Benim listem</h1><p class="hint">Favoriler ve izleme konumu yalnızca bu cihazda saklanır.</p>${section('Favoriler',all.filter(m=>state.favs.includes(m.id)))}${section('İzlemeye devam et',all.filter(m=>Number(state.progress[m.id])>2))}`}
 function sourcesPage(){return `<h1>Keşfet</h1><p class="hint">Rastgele Internet Archive videolarını bu listeden kaldırdık. Katalogdan bir başlık seçerek oynatılabilir kaynak olup olmadığını kontrol edebilirsin.</p>${section('Yeni filmler',state.movies.slice(0,30),'En fazla son üç yıl')}${section('Yeni diziler',state.series.slice(0,30),'En fazla son üç yıl')}`;}
 function settingsPage(){return `<h1>Ayarlar</h1><div class="panel"><h3>ANFLIX Kaynak Durumu</h3><p>Geliştirici tarafından bağlı Stremio sağlayıcısı: ${window.ANFLIX_SOURCE_ENGINE?window.ANFLIX_SOURCE_ENGINE.configured():0}. ${window.ANFLIX_SOURCE_ENGINE&&window.ANFLIX_SOURCE_ENGINE.configured()>0?'Sağlayıcılar otomatik sorgulanır; oynatılabilirlik henüz garanti edilmez.':'Henüz doğrulanmış yayın sağlayıcısı yok. Güncel ticari filmleri oynatabileceğimizi iddia etmiyoruz.'} Kullanıcıdan site veya URL istenmez.</p><div class="row"><button class="btn" id="retry">Kataloğu yenile</button><button class="btn" id="clearProgress">Favori ve geçmişi temizle</button></div></div><div class="state">Bilgi kataloğu: Cinemeta. Oynatılabilir açık filmler: Blender Open Movies ve açık lisans beyanlı Internet Archive kayıtları. Her popüler film veya dizi için izlenebilir video bulunmayabilir; ANFLIX lisanslı olmayan içerikleri otomatik oynatamaz. Açık lisanslı filmlerin orijinal jenerikleri ve eser sahiplerinin atıfları korunur.</div>`}
-function render(){let h=state.page==='home'?home():state.page==='search'?searchPage():state.page==='saved'?savedPage():state.page==='sources'?sourcesPage():settingsPage();el('main').innerHTML=h;el('catalogBadge').textContent=state.status==='ready'?'● Katalog bağlı':state.status==='error'?'○ Çevrimdışı':'◌ Bağlanıyor';document.querySelectorAll('#bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));bind();}
+function render(){let h=state.page==='home'?home():state.page==='search'?searchPage():state.page==='saved'?savedPage():state.page==='sources'?sourcesPage():settingsPage();el('main').innerHTML=h;el('catalogBadge').textContent=state.status==='ready'?'● Katalog bağlı':state.status==='cached'?'◌ Kayıtlı katalog':state.status==='error'?'○ Çevrimdışı':'◌ Bağlanıyor';document.querySelectorAll('#bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));bind();}
 function bind(){document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>openDetail(b.dataset.item));let x=el('goFree');if(x)x.onclick=()=>go('sources');x=el('goSearch');if(x)x.onclick=()=>go('search');x=el('retry');if(x)x.onclick=loadCatalog;x=el('retryArchive');if(x)x.onclick=loadArchiveCatalog;
 x=el('searchInput');if(x)x.oninput=e=>{state.search=e.currentTarget.value;searchDebounced()};x=el('clearProgress');if(x)x.onclick=()=>{state.favs=[];state.progress={};write('favs',[]);write('progress',{});render();toast('Favoriler ve ilerleme temizlendi.')};}
 function go(p){state.page=p;closeDetail();render();window.scrollTo(0,0)}
 document.querySelectorAll('#bottom button').forEach(b=>b.onclick=()=>go(b.dataset.page));
 async function getJSON(url){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),14000);try{const resp=await fetch(url,{headers:{Accept:'application/json'},signal:controller.signal});if(!resp.ok)throw new Error('HTTP '+resp.status);return await resp.json()}finally{clearTimeout(timer)}}
 async function loadCatalog(){
- state.status='loading';state.statusError='';render();
+ const previous=read('catalog',null);
+ const hasCache=previous&&Array.isArray(previous.movies)&&Array.isArray(previous.series)&&(previous.movies.length||previous.series.length);
+ if(hasCache){
+  state.movies=previous.movies.filter(m=>m&&m.id&&m.name);
+  state.series=previous.series.filter(m=>m&&m.id&&m.name);
+  addItems([...state.movies,...state.series]);
+ }
+ state.status=hasCache?'cached':'loading';state.statusError='';render();
  const years=[NEWEST_YEAR,NEWEST_YEAR-1,NEWEST_YEAR-2];
  const requests=[];
- for(const type of ['movie','series'])for(const year of years)requests.push({type,year,url:CINEMETA+'/catalog/'+type+'/year/genre='+year+'.json'});
+ for(const type of ['movie','series'])for(const year of years)requests.push({type,url:CINEMETA+'/catalog/'+type+'/year/genre='+year+'.json'});
  const responses=await Promise.allSettled(requests.map(r=>getJSON(r.url)));
  const all={movie:[],series:[]};let successful=0;
  responses.forEach((r,i)=>{if(r.status!=='fulfilled')return;successful++;for(const meta of r.value.metas||[])if(meta&&meta.id&&meta.name)all[requests[i].type].push(normalize(meta,requests[i].type))});
- state.movies=recentTitles(all.movie).slice(0,60);
- state.series=recentTitles(all.series).slice(0,60);
- addItems([...state.movies,...state.series]);
- state.status=(state.movies.length||state.series.length)?'ready':'error';
- state.statusError=successful?'Bu yıllar için güncel içerik listesi bulunamadı. Eski demo filmleri göstermiyoruz.':'Güncel film/dizi kataloğuna ulaşılamadı. İnternet bağlantını kontrol edip yeniden dene.';
+ // If the year catalog is temporarily empty, retry with Cinemeta's official top catalog.
+ const incomplete=['movie','series'].filter(type=>recentTitles(all[type]).length<5);
+ if(incomplete.length){
+  const fallback=await Promise.allSettled(incomplete.map(type=>getJSON(CINEMETA+'/catalog/'+type+'/top.json')));
+  fallback.forEach((r,i)=>{if(r.status!=='fulfilled')return;successful++;const type=incomplete[i];for(const meta of r.value.metas||[])if(meta&&meta.id&&meta.name)all[type].push(normalize(meta,type))});
+ }
+ const freshMovies=recentTitles(all.movie).slice(0,60);
+ const freshSeries=recentTitles(all.series).slice(0,60);
+ if(freshMovies.length||freshSeries.length){
+  state.movies=freshMovies;state.series=freshSeries;
+  addItems([...state.movies,...state.series]);
+  write('catalog',{movies:state.movies,series:state.series,updated:new Date().toISOString()});
+  state.status='ready';
+ }else{
+  state.status=hasCache?'cached':'error';
+ }
+ state.statusError=successful?'Güncel listede uygun başlık bulunamadı.':'Katalog servisine ulaşılamadı; kayıtlı liste varsa gösteriliyor.';
  render();
 }
-function searchDebounced(){clearTimeout(searchDebounced.timer);const query=state.search.trim();if(!query){state.searchList=[];el('searchResults').innerHTML=cards([...state.movies.slice(0,10),...state.series.slice(0,10)]);el('searchStatus').textContent='Aramak için başlık yaz.';return}el('searchStatus').textContent='Aranıyor…';searchDebounced.timer=setTimeout(()=>remoteSearch(query),400)}
-async function remoteSearch(query){const seq=++state.searchSeq;state.searchPending=true;const urls=['movie','series'].map(t=>CINEMETA+'/catalog/'+t+'/top/search='+encodeURIComponent(query)+'.json');try{const [movies,series]=await Promise.all(urls.map(getJSON));if(seq!==state.searchSeq)return;const results=[...(movies.metas||[]).slice(0,30).map(m=>normalize(m,'movie')),...(series.metas||[]).slice(0,30).map(m=>normalize(m,'series'))];state.searchList=results;addItems(results);if(state.page==='search'&&state.search.trim()===query){el('searchResults').innerHTML=cards(results);el('searchStatus').textContent=results.length+' sonuç bulundu.';bindSearchCards()}}catch(e){if(seq!==state.searchSeq)return;if(state.page==='search'){el('searchStatus').textContent='Arama yapılamadı: '+(e.message||'Ağ hatası')+'. Yeniden deneyebilirsin.';el('searchResults').innerHTML=cards([...state.items.values()].filter(m=>m.name.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')))) ;bindSearchCards()}}finally{if(seq===state.searchSeq)state.searchPending=false}}
+function searchDebounced(){clearTimeout(searchDebounced.timer);state.searchSeq++;const query=state.search.trim();if(!query){state.searchPending=false;state.searchList=[];el('searchResults').innerHTML=cards([...state.movies.slice(0,10),...state.series.slice(0,10)]);el('searchStatus').textContent='Aramak için başlık yaz.';bindSearchCards();return}el('searchStatus').textContent='Aranıyor…';searchDebounced.timer=setTimeout(()=>remoteSearch(query),400)}
+async function remoteSearch(query){const seq=++state.searchSeq;state.searchPending=true;const types=['movie','series'];const urls=types.map(t=>CINEMETA+'/catalog/'+t+'/top/search='+encodeURIComponent(query)+'.json');try{const responses=await Promise.allSettled(urls.map(getJSON));if(seq!==state.searchSeq||state.search.trim()!==query)return;const results=[];const seen=new Set();responses.forEach((r,i)=>{if(r.status!=='fulfilled')return;for(const m of (r.value.metas||[]).slice(0,30)){if(!m||!m.id||seen.has(m.id))continue;seen.add(m.id);results.push(normalize(m,types[i]))}});if(!results.length&&responses.every(r=>r.status==='rejected'))throw Error('Katalog bağlantısı kurulamadı');state.searchList=results;addItems(results);if(state.page==='search'){el('searchResults').innerHTML=cards(results);el('searchStatus').textContent=results.length+' sonuç bulundu.';bindSearchCards()}}catch(e){if(seq!==state.searchSeq||state.search.trim()!==query)return;if(state.page==='search'){const matches=[...state.items.values()].filter(m=>m.name.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr')));el('searchStatus').textContent='Bağlantı sorunu · '+matches.length+' kayıtlı sonuç gösteriliyor.';el('searchResults').innerHTML=cards(matches);bindSearchCards()}}finally{if(seq===state.searchSeq)state.searchPending=false}}
 function bindSearchCards(){document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>openDetail(b.dataset.item))}
 function closeDetail(){state.detail=null;el('detailBackdrop').classList.remove('open')}
 function toggleFav(m){if(state.favs.includes(m.id))state.favs=state.favs.filter(id=>id!==m.id);else state.favs.push(m.id);write('favs',state.favs);if(state.detail)showDetail(state.meta||state.detail);else render()}
