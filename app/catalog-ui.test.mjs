@@ -62,3 +62,26 @@ test('search keeps movie results if series search fails', async () => {
   assert.equal(state.searchList.length, 1);
   assert.equal(state.searchList[0].name, 'Batman Test Movie');
 });
+
+test('Cinemeta rating and description appear in ANFLIX without a separate IMDb request', async () => {
+  const year = String(new Date().getFullYear());
+  const app = boot(async url => {
+    if (url.includes('/year/')) return { metas: [{ id: 'tt1234567', name: 'Örnek Film', releaseInfo: year, imdbRating: '8.6', description: 'Örnek film konusu' }] };
+    return { metas: [] };
+  });
+  await sleep(90);
+  const html = app.nodes.get('main').innerHTML;
+  assert.match(html, /poster-rating/);
+  assert.match(html, /8\.6/);
+  assert.equal(app.window.anflixDebug.state.movies[0].description, 'Örnek film konusu');
+});
+
+test('No invented rating if Cinemeta does not supply a valid number', async () => {
+  const year = String(new Date().getFullYear());
+  const app = boot(async url => {
+    if (url.includes('/year/')) return { metas: [{ id: 'tt9999000', name: 'Puansız Film', releaseInfo: year, imdbRating: null }] };
+    return { metas: [] };
+  });
+  await sleep(90);
+  assert.doesNotMatch(app.nodes.get('main').innerHTML, /poster-rating"/);
+});
