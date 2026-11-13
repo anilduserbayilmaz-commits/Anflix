@@ -16,3 +16,12 @@ Run tests: \`node --test engine/source-engine.test.mjs\`.
 **Unresolved:** No recent copyrighted commercial movie stream has been licensed, obtained, or verified. Existing catalog listings are *not* playback sources. Third-party site plugins were examined for architecture only; no scraper or stream extraction was incorporated.
 
 A release must pass actual Android playback (start, pause, resume, seek, sustained play). Do not claim a working movie streaming service from unit tests alone.
+
+## Third-party site-adapter feasibility (2026-11-13)
+
+Research found two different non-drop-in integration styles:
+
+- Ripplay/cloudstream-repo distributes **Kotlin/CloudStream .cs3 plugins** (GPLv3), including named FilmMakinesi and FullHDFilmizlesene modules. The ANFLIX Android WebView and Windows WebView2 cannot load .cs3 modules directly; reusing them would require a compatible runtime or separate adapters and license compliance.
+- Batuhan4/fullhdfilmizlesene-stremio is a **self-hosted Node/Stremio service** (MIT), documented for the earlier **.nz** domain, while the URL supplied for investigation ends in **.now**. Its own README describes an HLS proxy for origin/referer requirements. It is not a standalone APK library or a verified current source; successful Android/Windows movie playback was not demonstrated.
+
+Therefore the technical discovery is **not** evidence of a working one-tap film source. No unaudited third-party scraper code or proxy is embedded into ANFLIX. Any future integration must have clear distribution/streaming permission, pass current-domain and title matching checks, and prove playback on the actual device. The engine's source probes cannot assert rights or final video decodability.
