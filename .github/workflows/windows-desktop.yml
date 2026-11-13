@@ -1,0 +1,37 @@
+name: Build ANFLIX Windows portable
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'desktop/**'
+      - 'app/src/main/assets/index.html'
+      - '.github/workflows/windows-desktop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Verify shared interface
+        shell: pwsh
+        run: |
+          if (!(Test-Path app/src/main/assets/index.html)) { throw "HTML missing" }
+      - name: Publish portable Windows app
+        shell: pwsh
+        run: |
+          dotnet publish desktop/ANFLIX.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=false -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false --output dist/ANFLIX_Windows
+          if (!(Test-Path dist/ANFLIX_Windows/ANFLIX.exe)) { throw "ANFLIX.exe missing" }
+          if (!(Test-Path dist/ANFLIX_Windows/Assets/index.html)) { throw "Assets missing" }
+      - name: Upload Windows portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANFLIX_Windows_v0.1_portable
+          path: dist/ANFLIX_Windows/
+          retention-days: 30
+          if-no-files-found: error
