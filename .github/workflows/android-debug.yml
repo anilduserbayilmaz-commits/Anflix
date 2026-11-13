@@ -38,7 +38,7 @@ jobs:
           grep -q 'v3-cinemeta.strem.io' app/src/main/assets/index.html
           node -e "const fs=require('fs');const h=fs.readFileSync('app/src/main/assets/index.html','utf8');const m=h.match(/<script>([\\s\\S]*?)<\\/script>/);if(!m)process.exit(1);new Function(m[1]);"
       - name: Test offline catalog and partial search behavior
-        run: node --test app/catalog-ui.test.mjs
+        run: node --test app/*.test.mjs
       - name: Validate automatic source UX
         run: |
           grep -q 'archivePlayable' app/src/main/assets/index.html
@@ -63,14 +63,14 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | tee package_info.txt
           grep -F "package: name='app.anflix.mobile'" package_info.txt
-          cp app/build/outputs/apk/debug/app-debug.apk ANFLIX_v1.2.7_RC6_debug.apk
-          sha256sum ANFLIX_v1.2.7_RC6_debug.apk > ANFLIX_v1.2.7_RC6_debug.sha256
+          cp app/build/outputs/apk/debug/app-debug.apk ANFLIX_v1.2.8_RC7_debug.apk
+          sha256sum ANFLIX_v1.2.8_RC7_debug.apk > ANFLIX_v1.2.8_RC7_debug.sha256
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_v1.2.7_RC6_debug_APK
+          name: ANFLIX_v1.2.8_RC7_debug_APK
           path: |
-            ANFLIX_v1.2.7_RC6_debug.apk
-            ANFLIX_v1.2.7_RC6_debug.sha256
+            ANFLIX_v1.2.8_RC7_debug.apk
+            ANFLIX_v1.2.8_RC7_debug.sha256
           retention-days: 30
           if-no-files-found: error
