@@ -85,3 +85,26 @@ test('No invented rating if Cinemeta does not supply a valid number', async () =
   await sleep(90);
   assert.doesNotMatch(app.nodes.get('main').innerHTML, /poster-rating"/);
 });
+
+test('licensed three-part series has real per-episode HTTPS links and is visible on home', async () => {
+  const app = boot(async () => ({metas:[]}));
+  await sleep(80);
+  const html = app.nodes.get('main').innerHTML;
+  assert.match(html, /Caminandes/);
+  const series=app.window.anflixDebug.state.items.get('open:caminandes');
+  assert.equal(series.videos.length,3);
+  assert.deepEqual(Array.from(series.videos.map(e=>e.episode)),[1,2,3]);
+  assert.ok(series.videos.every(e=>e.url.startsWith('https://archive.org/download/')));
+});
+
+test('licensed series episode resolves directly through ANFLIX player', async () => {
+  const app = boot(async () => ({metas:[]}));
+  await sleep(80);
+  const debug=app.window.anflixDebug;
+  await debug.openDetail('open:caminandes');
+  assert.match(app.nodes.get('detailDialog').innerHTML, /Llamigos/);
+  assert.doesNotMatch(app.nodes.get('detailDialog').innerHTML, /Video kaynağı henüz yok/);
+  await debug.resolveStreams(debug.state.items.get('open:caminandes'),'open:caminandes:2');
+  assert.equal(debug.state.playerItem.id,'open:caminandes:2');
+  assert.ok(debug.state.streams[0].url.includes('/Caminandes2GranDillama/'));
+});
