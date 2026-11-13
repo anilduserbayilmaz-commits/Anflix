@@ -6,6 +6,9 @@ on:
       - '.github/workflows/anflix-emulator-smoke.yml'
       - '.github/scripts/anflix-smoke.sh'
   workflow_dispatch:
+  workflow_run:
+    workflows: [ "Build ANFLIX Native Prototype (OpenStream MIT)" ]
+    types: [ completed ]
 permissions:
   contents: read
   actions: read
@@ -18,9 +21,11 @@ jobs:
       - name: Download exact native preview APK artifact
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          gh run download 43464823899 --repo "$GITHUB_REPOSITORY" --name ANFLIX_NativePreview_v0.1_debug_APK --dir preview
+          run_id="${SOURCE_RUN_ID:-43464823899}"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name ANFLIX_NativePreview_v0.1_debug_APK --dir preview
           test -s preview/ANFLIX_NativePreview_v0.1_debug.apk
           (cd preview && sha256sum -c ANFLIX_NativePreview_v0.1_debug.sha256)
       - name: Java for emulator tooling
