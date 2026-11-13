@@ -67,7 +67,7 @@ fi
 python3 - <<'PY' || fail "Player did not advance at least 2 seconds"
 import re
 log=open("episode-evidence/logcat.txt").read()
-positions=[int(x) for x in re.findall(r'ANFLIXPlayer.*POSITION mediaId=open:caminandes:1 positionMs=(\\d+)',log)]
+positions=[int(x) for x in re.findall(r'ANFLIXPlayer.*POSITION mediaId=open:caminandes:1 positionMs=(\d+)',log)]
 print("Observed Media3 positions (ms):",positions)
 assert len(positions)>=2 and max(positions)>=2000 and max(positions)-min(positions)>=2000,positions
 PY
