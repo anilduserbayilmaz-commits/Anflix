@@ -1,5 +1,10 @@
 name: ANFLIX in-app licensed episode emulator playback
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/scripts/anflix-licensed-episode-smoke.sh'
+      - '.github/workflows/anflix-licensed-episode-smoke.yml'
   workflow_run:
     workflows: [ "Build ANFLIX Android APK" ]
     types: [ completed ]
@@ -14,7 +19,7 @@ permissions:
   actions: read
 jobs:
   licensed-episode-smoke:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -25,6 +30,10 @@ jobs:
           RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.source_run_id || github.event.workflow_run.id }}
         run: |
           mkdir -p preview
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow android-debug.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "Downloading APK from successful build run $RUN_ID"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ANFLIX_v1.2.6_RC5_debug_APK --dir preview
           (cd preview && sha256sum -c ANFLIX_v1.2.6_RC5_debug.sha256)
       - uses: actions/setup-java@v4
