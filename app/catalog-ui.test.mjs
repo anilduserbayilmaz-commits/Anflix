@@ -164,7 +164,7 @@ test('FilmMakinesi is a real ANFLIX in-app source entry, not a fake metadata str
  await sleep(100);
  assert.match(app.nodes.get('main').innerHTML,/openFilm/);
  assert.match(app.nodes.get('main').innerHTML,/FilmMakinesi/);
- assert.match(html,/data-page="film"/);
+ assert.match(html,/data-page="sites"/);
  assert.match(html,/FilmMakinesi'nde ara/);
 });
 
