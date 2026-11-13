@@ -40,6 +40,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install media sample generator
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Enable virtualization
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
