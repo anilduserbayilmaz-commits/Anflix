@@ -143,6 +143,7 @@ public class MainActivity extends Activity {
       @JavascriptInterface public void openFilmMakinesi(String section) {
         runOnUiThread(() -> {
           Intent page = new Intent(MainActivity.this, FilmMakinesiActivity.class);
+          page.putExtra("site", "film");
           String route = "series".equals(section) ? "series" : "movies".equals(section) ? "movies" : "home";
           page.putExtra("section", route);
           startActivity(page);
