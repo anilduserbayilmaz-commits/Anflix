@@ -7,8 +7,8 @@ android {
         applicationId 'app.anflix.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 25
-        versionName '1.2.7-rc6'
+        versionCode 26
+        versionName '1.2.8-rc7'
     }
     buildFeatures { buildConfig true }
     compileOptions {
