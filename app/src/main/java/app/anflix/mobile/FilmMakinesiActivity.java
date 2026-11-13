@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -63,6 +64,7 @@ public final class FilmMakinesiActivity extends Activity {
   }
   private void navigate(String url) {
     error.setVisibility(View.GONE);
+    Log.i("ANFLIXFilmWeb", "NAVIGATE " + Uri.parse(url).getHost());
     browser.loadUrl(url);
   }
   private void showError(String text) {
@@ -147,11 +149,13 @@ public final class FilmMakinesiActivity extends Activity {
         return true;
       }
       @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+        Log.i("ANFLIXFilmWeb", "PAGE_START " + Uri.parse(url).getHost());
         loading.setVisibility(View.VISIBLE);
         loading.setProgress(5);
         error.setVisibility(View.GONE);
       }
       @Override public void onPageFinished(WebView view, String url) {
+        Log.i("ANFLIXFilmWeb", "PAGE_FINISH " + Uri.parse(url).getHost());
         loading.setVisibility(View.GONE);
       }
       @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError problem) {
@@ -159,6 +163,8 @@ public final class FilmMakinesiActivity extends Activity {
           showError("FilmMakinesi sayfasına ulaşılamadı. Bağlantıyı kontrol edip ↻ ile tekrar dene.");
       }
       @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+        if (request.isForMainFrame() && response.getStatusCode() >= 400)
+          Log.w("ANFLIXFilmWeb", "HTTP_ERROR " + response.getStatusCode());
         if (request.isForMainFrame() && response.getStatusCode() >= 400)
           showError("FilmMakinesi HTTP " + response.getStatusCode() +
             " yanıtı verdi. Site erişimi veya oynatma izni reddedilmiş olabilir.");
