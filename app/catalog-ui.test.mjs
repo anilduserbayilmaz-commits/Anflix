@@ -188,3 +188,37 @@ test('Windows host receives FilmMakinesi route through WebView2 messaging', asyn
  app.window.anflixDebug.openFilmMakinesi('movies');
  assert.deepEqual(messages,['ANFLIX_FILMMAKINESI:series','ANFLIX_FILMMAKINESI:movies']);
 });
+
+test('Dizilla native WebView is offered on ANFLIX home and sites page', async () => {
+  const app = boot(async () => ({ metas: [] }));
+  await sleep(100);
+  assert.match(app.nodes.get('main').innerHTML,/openDizilla/);
+  assert.match(app.nodes.get('main').innerHTML,/Dizilla/);
+  assert.match(html,/data-page="sites"/);
+  app.window.anflixDebug.state.page='sites';
+  await app.window.anflixDebug.loadCatalog();
+  assert.match(app.nodes.get('main').innerHTML,/Dizilla · Dizi izle/);
+  assert.match(app.nodes.get('main').innerHTML,/FilmMakinesi/);
+});
+test('Dizilla launches only via ANFLIX native Android bridge without leaving the app', async () => {
+  const app=boot(async()=>({metas:[]}));
+  await sleep(90);
+  const called=[];
+  app.window.ANFLIX_NATIVE.openDizilla=()=>called.push('dizilla');
+  app.window.anflixDebug.openDizilla();
+  assert.deepEqual(called,['dizilla']);
+});
+test('Dizilla launches via Windows WebView2 message when Android bridge is absent', async () => {
+  const app=boot(async()=>({metas:[]}));
+  await sleep(90);
+  const msg=[];
+  app.window.chrome={webview:{postMessage:s=>msg.push(s)}};
+  app.window.anflixDebug.openDizilla();
+  assert.deepEqual(msg,['ANFLIX_DIZILLA:home']);
+});
+test('Dizilla remains a website route, not a fabricated video provider', async () => {
+  const app=boot(async()=>({metas:[]}));
+  await sleep(90);
+  assert.equal(app.window.anflixDebug.CONTENT.owns('dizilla.la'),false);
+  assert.equal(app.window.anflixDebug.CONTENT.configured(),1);
+});
