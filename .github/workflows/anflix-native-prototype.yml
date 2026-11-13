@@ -1,0 +1,81 @@
+name: Build ANFLIX Native Prototype (OpenStream MIT)
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/anflix-native-prototype.yml'
+      - 'native-prototype/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out pinned OpenStream source
+        uses: actions/checkout@v4
+        with:
+          repository: Ivorisnoob/OpenStream
+          ref: daede4f1c117fd0d98b6410d7cc3ce28f341c1f4
+          path: upstream
+          persist-credentials: false
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+      - name: Install Android 37
+        run: sdkmanager --install 'platforms;android-37' 'build-tools;36.0.0' 'platform-tools'
+      - name: Brand distinct ANFLIX prototype without overwriting original
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('upstream')
+          gradle = root/'app/build.gradle.kts'
+          src = gradle.read_text()
+          assert 'applicationId = "com.ivor.openstream"' in src
+          gradle.write_text(src.replace('applicationId = "com.ivor.openstream"', 'applicationId = "app.anflix.nativepreview"'))
+          strings = root/'app/src/main/res/values/strings.xml'
+          s = strings.read_text()
+          assert '<string name="app_name">OpenStream</string>' in s
+          strings.write_text(s.replace('<string name="app_name">OpenStream</string>', '<string name="app_name">ANFLIX Native Preview</string>'))
+          (root/'app/src/main/assets/OPENSTREAM_LICENSE.txt').write_bytes((root/'LICENSE').read_bytes())
+          PY
+      - name: Build native Android APK
+        working-directory: upstream
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Validate package, license, and keep separately versioned APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          find upstream/app/build/outputs/apk/debug -name "*.apk" -type f
+          apk=$(find upstream/app/build/outputs/apk/debug -name "*universal*.apk" -type f | head -1)
+          test -n "$apk" && test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | tee badging.txt
+          grep -F "package: name='app.anflix.nativepreview.debug'" badging.txt
+          cp "$apk" ANFLIX_NativePreview_v0.1_debug.apk
+          cp upstream/LICENSE OPENSTREAM_MIT_LICENSE.txt
+          printf 'Base: OpenStream, Ivorisnoob/OpenStream pinned daede4f1c117fd0d98b6410d7cc3ce28f341c1f4\nAndroid: native Kotlin/Media3, no ANFLIX WebView source engine\nExperimental: movie source availability, TMDB demo key and streaming not verified on a real phone\n' > BUILD_NOTES.txt
+          sha256sum ANFLIX_NativePreview_v0.1_debug.apk > ANFLIX_NativePreview_v0.1_debug.sha256
+      - name: Upload experiment
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANFLIX_NativePreview_v0.1_debug_APK
+          path: |
+            ANFLIX_NativePreview_v0.1_debug.apk
+            ANFLIX_NativePreview_v0.1_debug.sha256
+            OPENSTREAM_MIT_LICENSE.txt
+            BUILD_NOTES.txt
+          if-no-files-found: error
+          retention-days: 30
