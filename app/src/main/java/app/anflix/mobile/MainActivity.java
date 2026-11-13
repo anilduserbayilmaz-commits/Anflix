@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
         if (column >= 0) name = cursor.getString(column);
       }
     } catch (Exception ignored) { }
-    if (name == null || name.isBlank()) return "Yerel video";
+    if (name == null || name.trim().isEmpty()) return "Yerel video";
     return name.substring(0, Math.min(160, name.length()));
   }
 
