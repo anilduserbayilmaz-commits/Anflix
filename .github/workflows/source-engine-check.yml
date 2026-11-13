@@ -1,0 +1,21 @@
+name: Check ANFLIX source-engine prototype
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'engine/**'
+      - '.github/workflows/source-engine-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact-match and source-health rules
+        run: node --test engine/source-engine.test.mjs
