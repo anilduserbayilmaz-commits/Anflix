@@ -31,21 +31,29 @@ PY
 }
 test -s preview/ANFLIX_v1.2.6_RC5_debug.apk || fail "APK missing"
 adb shell wm size 432x960
+adb shell wm density 160
 adb install -r preview/ANFLIX_v1.2.6_RC5_debug.apk || fail "Install"
 adb logcat -c
 adb shell am start -W -n app.anflix.mobile/.MainActivity | tee episode-evidence/launch.txt
 sleep 55
 cap home
-coords=$(tap_label "Caminandes") || {
-  adb shell input swipe 220 810 220 360 420
-  sleep 3
-  cap scrolled
-  coords=$(tap_label "Caminandes") || fail "Licensed series not in accessible home UI"
-}
+coords=""
+for attempt in 1 2 3 4 5 6; do
+  coords=$(tap_label "Caminandes") && break
+  adb shell input swipe 220 810 220 270 350
+  sleep 2
+done
+[ -n "$coords" ] || { cap scrolled; fail "Licensed series not in accessible home UI"; }
 adb shell input tap $coords
 sleep 3
 cap detail
-coords=$(tap_label "Llama Drama") || fail "Episode 1 not available in detail UI"
+coords=""
+for attempt in 1 2 3 4 5 6; do
+  coords=$(tap_label "Llama Drama") && break
+  adb shell input swipe 210 820 210 350 330
+  sleep 2
+done
+[ -n "$coords" ] || { cap detail-scroll; fail "Episode 1 not accessible in detail UI"; }
 adb shell input tap $coords
 sleep 24
 cap playback
