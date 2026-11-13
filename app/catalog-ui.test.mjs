@@ -22,7 +22,7 @@ function boot(fetchJSON, cache = null) {
     return nodes.get(id);
   }
   const document = { getElementById: node, querySelectorAll: () => [] };
-  const window = { addEventListener() {}, ANFLIX_SOURCE_ENGINE: { configured: () => 0 } };
+  const window = { addEventListener() {}, ANFLIX_SOURCE_ENGINE: { configured: () => 0 }, ANFLIX_NATIVE: { openPlayer() {} } };
   const ctx = {
     document, window,
     localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
