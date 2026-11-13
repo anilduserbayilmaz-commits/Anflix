@@ -29,10 +29,10 @@ matches.sort(key=lambda r:(not r[0],-r[1]))
 print(matches[0][2],matches[0][3])
 PY
 }
-test -s preview/ANFLIX_v1.2.7_RC6_debug.apk || fail "APK missing"
+test -s preview/ANFLIX_v1.2.8_RC7_debug.apk || fail "APK missing"
 adb shell wm size 432x960
 adb shell wm density 160
-adb install -r preview/ANFLIX_v1.2.7_RC6_debug.apk || fail "Install"
+adb install -r preview/ANFLIX_v1.2.8_RC7_debug.apk || fail "Install"
 adb logcat -c
 adb shell am start -W -n app.anflix.mobile/.MainActivity | tee episode-evidence/launch.txt
 sleep 55
