@@ -35,6 +35,7 @@ public final class FilmMakinesiActivity extends Activity {
   private static final String HOME = "https://filmmakinesi.to/";
   private static final String MOVIES = "https://filmmakinesi.to/filmler-1/";
   private static final String SERIES = "https://filmmakinesi.to/yabanci-dizi-izle-1/";
+  private static final String DIZILLA_HOME = "https://dizilla.la/";
 
   private FrameLayout root;
   private WebView browser;
@@ -43,6 +44,9 @@ public final class FilmMakinesiActivity extends Activity {
   private TextView error;
   private View fullscreen;
   private WebChromeClient.CustomViewCallback fullscreenCallback;
+  private boolean dizilla;
+  private String siteTitle;
+  private String siteLog;
 
   private TextView label(String value, int size, int color) {
     TextView text = new TextView(this);
@@ -64,7 +68,7 @@ public final class FilmMakinesiActivity extends Activity {
   }
   private void navigate(String url) {
     error.setVisibility(View.GONE);
-    Log.i("ANFLIXFilmWeb", "NAVIGATE " + Uri.parse(url).getHost());
+    Log.i(siteLog, "NAVIGATE " + Uri.parse(url).getHost());
     browser.loadUrl(url);
   }
   private void showError(String text) {
@@ -74,6 +78,10 @@ public final class FilmMakinesiActivity extends Activity {
 
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
+    // The only allowed remote sites are hard-coded. Never load an intent-provided URL.
+    dizilla = "dizilla".equals(getIntent().getStringExtra("site"));
+    siteTitle = dizilla ? "Dizilla" : "FilmMakinesi";
+    siteLog = dizilla ? "ANFLIXDizillaWeb" : "ANFLIXFilmWeb";
     getWindow().setStatusBarColor(0xff101015);
     getWindow().setNavigationBarColor(Color.BLACK);
 
@@ -94,7 +102,7 @@ public final class FilmMakinesiActivity extends Activity {
     top.setPadding(8, 3, 8, 0);
     controls.addView(top, new LinearLayout.LayoutParams(-1, -2));
     top.addView(button("‹ ANFLIX", this::back), new LinearLayout.LayoutParams(100, 47));
-    TextView heading = label("FilmMakinesi · web görünümü", 14, Color.WHITE);
+    TextView heading = label(siteTitle + " · ANFLIX web görünümü", 14, Color.WHITE);
     heading.setSingleLine(true);
     top.addView(heading, new LinearLayout.LayoutParams(0, 47, 1f));
     top.addView(button("↻", () -> { if (browser != null) browser.reload(); }),
@@ -104,9 +112,14 @@ public final class FilmMakinesiActivity extends Activity {
     LinearLayout shortcuts = new LinearLayout(this);
     shortcuts.setPadding(8, 0, 8, 5);
     controls.addView(shortcuts, new LinearLayout.LayoutParams(-1, -2));
-    shortcuts.addView(button("Ana sayfa", () -> navigate(HOME)), new LinearLayout.LayoutParams(0, 42, 1f));
-    shortcuts.addView(button("Filmler", () -> navigate(MOVIES)), new LinearLayout.LayoutParams(0, 42, 1f));
-    shortcuts.addView(button("Diziler", () -> navigate(SERIES)), new LinearLayout.LayoutParams(0, 42, 1f));
+    if (dizilla) {
+      // No unverified Dizilla category paths: its public homepage contains navigation.
+      shortcuts.addView(button("Dizilla ana sayfa", () -> navigate(DIZILLA_HOME)), new LinearLayout.LayoutParams(-1, 42));
+    } else {
+      shortcuts.addView(button("Ana sayfa", () -> navigate(HOME)), new LinearLayout.LayoutParams(0, 42, 1f));
+      shortcuts.addView(button("Filmler", () -> navigate(MOVIES)), new LinearLayout.LayoutParams(0, 42, 1f));
+      shortcuts.addView(button("Diziler", () -> navigate(SERIES)), new LinearLayout.LayoutParams(0, 42, 1f));
+    }
 
     loading = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
     loading.setMax(100);
@@ -149,24 +162,24 @@ public final class FilmMakinesiActivity extends Activity {
         return true;
       }
       @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
-        Log.i("ANFLIXFilmWeb", "PAGE_START " + Uri.parse(url).getHost());
+        Log.i(siteLog, "PAGE_START " + Uri.parse(url).getHost());
         loading.setVisibility(View.VISIBLE);
         loading.setProgress(5);
         error.setVisibility(View.GONE);
       }
       @Override public void onPageFinished(WebView view, String url) {
-        Log.i("ANFLIXFilmWeb", "PAGE_FINISH " + Uri.parse(url).getHost());
+        Log.i(siteLog, "PAGE_FINISH " + Uri.parse(url).getHost());
         loading.setVisibility(View.GONE);
       }
       @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError problem) {
         if (request.isForMainFrame())
-          showError("FilmMakinesi sayfasına ulaşılamadı. Bağlantıyı kontrol edip ↻ ile tekrar dene.");
+          showError(siteTitle + " sayfasına ulaşılamadı. Bağlantıyı kontrol edip ↻ ile tekrar dene.");
       }
       @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
         if (request.isForMainFrame() && response.getStatusCode() >= 400)
-          Log.w("ANFLIXFilmWeb", "HTTP_ERROR " + response.getStatusCode());
+          Log.w(siteLog, "HTTP_ERROR " + response.getStatusCode());
         if (request.isForMainFrame() && response.getStatusCode() >= 400)
-          showError("FilmMakinesi HTTP " + response.getStatusCode() +
+          showError(siteTitle + " HTTP " + response.getStatusCode() +
             " yanıtı verdi. Site erişimi veya oynatma izni reddedilmiş olabilir.");
       }
       @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError problem) {
@@ -206,7 +219,7 @@ public final class FilmMakinesiActivity extends Activity {
       // Restore this site's navigation state on rotation.
     } else {
       String section = getIntent().getStringExtra("section");
-      navigate("series".equals(section) ? SERIES : "movies".equals(section) ? MOVIES : HOME);
+      navigate(dizilla ? DIZILLA_HOME : "series".equals(section) ? SERIES : "movies".equals(section) ? MOVIES : HOME);
     }
   }
 
