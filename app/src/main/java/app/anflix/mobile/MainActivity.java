@@ -12,10 +12,13 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import org.json.JSONObject;
 import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
   private static final int CHOOSE_FILE = 118;
+  private static final int NATIVE_PLAYER = 119;
   private FrameLayout container;
   private WebView web;
   private ValueCallback<Uri[]> callback;
@@ -37,6 +40,20 @@ public class MainActivity extends Activity {
     settings.setMediaPlaybackRequiresUserGesture(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     web.setWebViewClient(new WebViewClient());
+    web.addJavascriptInterface(new Object() {
+      @JavascriptInterface public void openPlayer(String url, String title, String mediaId, long startMs) {
+        try {
+          Uri uri = Uri.parse(url);
+          if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) return;
+          final Intent intent = new Intent(MainActivity.this, NativePlayerActivity.class);
+          intent.putExtra("url", url);
+          intent.putExtra("title", title == null ? "ANFLIX" : title.substring(0, Math.min(title.length(), 180)));
+          intent.putExtra("mediaId", mediaId == null ? "" : mediaId.substring(0, Math.min(mediaId.length(), 240)));
+          intent.putExtra("startMs", Math.max(0L, startMs));
+          runOnUiThread(() -> startActivityForResult(intent, NATIVE_PLAYER));
+        } catch (Exception ignored) { }
+      }
+    }, "ANFLIX_NATIVE");
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView view,
         ValueCallback<Uri[]> filePathCallback, FileChooserParams params) {
@@ -75,6 +92,14 @@ public class MainActivity extends Activity {
   }
   @Override protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if (request == NATIVE_PLAYER && data != null && web != null) {
+      String id = data.getStringExtra("mediaId");
+      long millis = data.getLongExtra("positionMs", 0L);
+      if (id != null && millis > 0L) {
+        String js = "window.anflixNativeProgress && window.anflixNativeProgress(" + JSONObject.quote(id) + "," + (millis / 1000.0) + ")";
+        web.evaluateJavascript(js, null);
+      }
+    }
     if (request == CHOOSE_FILE && callback != null) {
       callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
       callback = null;
