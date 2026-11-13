@@ -40,30 +40,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: |
-            set -euo pipefail
-            mkdir -p emulator-evidence
-            adb shell wm size 432x960
-            adb install -r preview/ANFLIX_NativePreview_v0.1_debug.apk
-            adb logcat -c
-            adb shell am start -W -n app.anflix.nativepreview.debug/com.ivor.openstream.MainActivity | tee emulator-evidence/launch.txt
-            sleep 25
-            adb exec-out screencap -p > emulator-evidence/home.png
-            adb shell uiautomator dump /sdcard/anflix-home.xml || true
-            adb pull /sdcard/anflix-home.xml emulator-evidence/home.xml || true
-            adb shell input tap 106 916
-            sleep 14
-            adb exec-out screencap -p > emulator-evidence/search.png
-            adb shell uiautomator dump /sdcard/anflix-search.xml || true
-            adb pull /sdcard/anflix-search.xml emulator-evidence/search.xml || true
-            adb logcat -d -v time > emulator-evidence/logcat.txt
-            adb shell dumpsys activity activities > emulator-evidence/activities.txt
-            if grep -qiE "Couldn't reach the catalog|Search didn't go through" emulator-evidence/*.xml; then
-              echo "FAIL: catalog or search unavailable on Android emulator" | tee emulator-evidence/RESULT.txt
-              exit 1
-            else
-              echo "UI launched; inspect screenshots and logs for catalog state; playback not yet verified" | tee emulator-evidence/RESULT.txt
-            fi
+          script: bash .github/scripts/anflix-smoke.sh
       - name: Upload emulator screenshots and runtime logs (including on failure)
         if: always()
         uses: actions/upload-artifact@v4
