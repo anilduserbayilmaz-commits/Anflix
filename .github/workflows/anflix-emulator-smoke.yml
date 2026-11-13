@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           gh run download 43464823899 --repo "$GITHUB_REPOSITORY" --name ANFLIX_NativePreview_v0.1_debug_APK --dir preview
           test -s preview/ANFLIX_NativePreview_v0.1_debug.apk
-          sha256sum -c preview/ANFLIX_NativePreview_v0.1_debug.sha256
+          (cd preview && sha256sum -c ANFLIX_NativePreview_v0.1_debug.sha256)
       - name: Java for emulator tooling
         uses: actions/setup-java@v4
         with:
