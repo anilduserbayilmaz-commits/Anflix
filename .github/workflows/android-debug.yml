@@ -43,6 +43,11 @@ jobs:
           test -s app/src/main/java/app/anflix/mobile/NativePlayerActivity.java
           grep -Fq 'media3-exoplayer-hls' app/build.gradle
           grep -Fq 'ANFLIX_NATIVE.openPlayer' app/src/main/assets/index.html
+      - name: Validate latest catalog policy
+        run: |
+          grep -q "catalog/'+type+'/year/genre='" app/src/main/assets/index.html
+          grep -q 'const OPEN_FILMS=\[\]' app/src/main/assets/index.html
+          ! grep -q "Big Buck Bunny',year:'2008'" app/src/main/assets/index.html
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Validate and rename APK
@@ -51,14 +56,14 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | tee package_info.txt
           grep -F "package: name='app.anflix.mobile'" package_info.txt
-          cp app/build/outputs/apk/debug/app-debug.apk ANFLIX_v1.2.1_RC1_debug.apk
-          sha256sum ANFLIX_v1.2.1_RC1_debug.apk > ANFLIX_v1.2.1_RC1_debug.sha256
+          cp app/build/outputs/apk/debug/app-debug.apk ANFLIX_v1.2.2_RC1_debug.apk
+          sha256sum ANFLIX_v1.2.2_RC1_debug.apk > ANFLIX_v1.2.2_RC1_debug.sha256
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_v1.2.1_RC1_debug_APK
+          name: ANFLIX_v1.2.2_RC1_debug_APK
           path: |
-            ANFLIX_v1.2.1_RC1_debug.apk
-            ANFLIX_v1.2.1_RC1_debug.sha256
+            ANFLIX_v1.2.2_RC1_debug.apk
+            ANFLIX_v1.2.2_RC1_debug.sha256
           retention-days: 30
           if-no-files-found: error
