@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
+const providerScript = readFileSync(new URL('./src/main/assets/anflix-content-engine.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('./src/main/assets/index.html', import.meta.url), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(script, 'App inline script must exist');
@@ -30,6 +31,7 @@ function boot(fetchJSON, cache = null) {
     URL, URLSearchParams, AbortController, setTimeout, clearTimeout,
     console,
   };
+  vm.runInNewContext(providerScript, ctx, { timeout: 1000 });
   vm.runInNewContext(script, ctx, { timeout: 1000 });
   return { window, nodes, storage };
 }
@@ -107,4 +109,29 @@ test('licensed series episode resolves directly through ANFLIX player', async ()
   await debug.resolveStreams(debug.state.items.get('open:caminandes'),'open:caminandes:2');
   assert.equal(debug.state.playerItem.id,'open:caminandes:2');
   assert.ok(debug.state.streams[0].url.includes('/Caminandes2GranDillama/'));
+});
+
+test('local licensed show catalog is integrated into search and can resume by episode', async () => {
+  const app=boot(async()=>({metas:[]}));
+  await sleep(80);
+  const debug=app.window.anflixDebug;
+  assert.equal(debug.CONTENT.configured(),1);
+  assert.equal(debug.CONTENT.search('caminandes')[0].id,'open:caminandes');
+  assert.match(app.nodes.get('main').innerHTML,/Uygulama içinden izlenebilir diziler/);
+  debug.state.progress['open:caminandes:2']=97;
+  debug.state.page='home';
+  await debug.loadCatalog();
+  assert.match(app.nodes.get('main').innerHTML,/İzlemeye devam et/);
+  await debug.openDetail('open:caminandes');
+  assert.match(app.nodes.get('detailDialog').innerHTML,/Devam: 1 dk/);
+});
+
+test('new provider resolver delegates to registered rights-cleared source', async () => {
+  const app=boot(async()=>({metas:[]}));
+  await sleep(80);
+  const debug=app.window.anflixDebug;
+  await debug.openDetail('open:caminandes');
+  await debug.resolveStreams(debug.state.items.get('open:caminandes'),'open:caminandes:3');
+  assert.equal(debug.state.playerItem.id,'open:caminandes:3');
+  assert.ok(debug.state.streams[0].url.includes('CaminandesLlamigos'));
 });
