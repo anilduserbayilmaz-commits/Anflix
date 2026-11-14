@@ -55,6 +55,7 @@ public final class SportsGeckoActivity extends Activity {
   private String url = SPORT;
   private boolean hasHistory;
   private boolean fullscreen;
+  private int detectedAdElements;
 
   public static boolean isAllowedUrl(String site, String value) {
     if (value == null) return false;
@@ -194,7 +195,9 @@ public final class SportsGeckoActivity extends Activity {
           Log.i("ANFLIXGecko", "PAGE_START " + Uri.parse(uri).getHost());
         }
         @Override public void onPageStop(GeckoSession s, boolean success) {
-          status.setText(success ? "🦊 " + currentSite + " · ANFLIX"
+          status.setText(success
+              ? ("🦊 " + currentSite + (detectedAdElements > 0
+                  ? " · " + detectedAdElements + " reklam öğesi gizlendi" : " · ANFLIX"))
               : "🦊 Sayfa erişim sorunu");
           progress.setVisibility(View.GONE);
           Log.i("ANFLIXGecko", "PAGE_STOP success=" + success);
@@ -227,9 +230,14 @@ public final class SportsGeckoActivity extends Activity {
                   if (message instanceof JSONObject) {
                     JSONObject data = (JSONObject)message;
                     if ("ADSCAN".equals(data.optString("type"))) {
+                      int hidden = data.optInt("hidden");
+                      detectedAdElements = Math.max(detectedAdElements, hidden);
+                      if (detectedAdElements > 0)
+                        status.setText("🦊 " + currentSite + " · "
+                            + detectedAdElements + " reklam öğesi gizlendi");
                       Log.i("ANFLIXAdAudit",
                           "ads=" + data.optInt("suspect") +
-                          " hidden=" + data.optInt("hidden") +
+                          " hidden=" + hidden +
                           " frames=" + data.optInt("frames") +
                           " images=" + data.optInt("images"));
                     }
@@ -259,6 +267,7 @@ public final class SportsGeckoActivity extends Activity {
   private void loadSite(String next) {
     if (session == null) return;
     currentSite = next;
+    detectedAdElements = 0;
     url = "liveball".equals(next) ? LIVE : SPORT;
     session.loadUri(url);
     Log.i("ANFLIXGecko", "SITE " + currentSite);
