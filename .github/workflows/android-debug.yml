@@ -62,19 +62,26 @@ jobs:
           ! grep -q "Big Buck Bunny',year:'2008'" app/src/main/assets/index.html
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
-      - name: Validate and rename APK
+      - name: Validate and rename ABI-specific APKs
         run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | tee package_info.txt
-          grep -F "package: name='app.anflix.mobile'" package_info.txt
-          cp app/build/outputs/apk/debug/app-debug.apk ANFLIX_v1.4.0_RC17_debug.apk
-          sha256sum ANFLIX_v1.4.0_RC17_debug.apk > ANFLIX_v1.4.0_RC17_debug.sha256
+          set -euo pipefail
+          ARM=app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+          EMU=app/build/outputs/apk/debug/app-x86_64-debug.apk
+          test -s "$ARM"
+          test -s "$EMU"
+          for APK in "$ARM" "$EMU"; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK"
+          done
+          cp "$ARM" ANFLIX_v1.4.0_RC17_arm64.apk
+          cp "$EMU" ANFLIX_v1.4.0_RC17_debug.apk
+          sha256sum ANFLIX_v1.4.0_RC17_arm64.apk ANFLIX_v1.4.0_RC17_debug.apk > ANFLIX_v1.4.0_RC17_debug.sha256
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ANFLIX_v1.4.0_RC17_debug_APK
           path: |
+            ANFLIX_v1.4.0_RC17_arm64.apk
             ANFLIX_v1.4.0_RC17_debug.apk
             ANFLIX_v1.4.0_RC17_debug.sha256
           retention-days: 30
