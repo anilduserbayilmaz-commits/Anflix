@@ -4,7 +4,7 @@ Android-first movie/TV catalogue, in-app Media3 player, and a user-requested int
 
 ## Current Android track
 
-- **v1.3.6 RC15 Android / v1.3.3 RC12 Windows**: provider-based catalogue, title search, season/episode selection, exact stream resolution, progress tracking and continue-watching rows.
+- **v1.3.7 RC16 Android / v1.3.3 RC12 Windows**: provider-based catalogue, title search, season/episode selection, exact stream resolution, progress tracking and continue-watching rows.
 - Bundled licensed content provider: **Caminandes**, three Blender Studio short animation episodes with direct HTTPS media links hosted by Internet Archive. A previous RC6 build passed automated Android 35 emulator playback checks for episode 1. RC9 needs separate emulator playback verification; a signed APK build alone is insufficient.
 - Cinemeta supplies metadata, posters, descriptions and ratings for popular films/series, **not video streams**. A title in the metadata catalogue is not a promise of available playback.
 - **Personal video library:** Android uses the system's Storage Access Framework picker for the user's own videos; approved document URIs are retained locally for replay in Media3. Windows has an in-app file picker using the web video renderer. No video file is uploaded to a backend by this feature.
@@ -52,3 +52,12 @@ LiveBall and SportPlus are displayed in separate **website WebViews**, each with
 - Filtering is best-effort: first-party ads, inline page promotions, Javascript `blob:` resources, and newly appearing advertising domains may remain. If a video's playback is affected, turn the switch **KAPALI**; changing the setting does not force a currently playing video to reload.
 - **Chrome Custom Tabs uses the browser app's own network stack**. ANFLIX WebView filtering does not extend into the SportPlus/LiveBall `Tarayıcı oynatıcısı` fallback; browser-side ad blocking is governed by the browser and its settings. Native Windows WebView2 filtering is not part of RC15.
 - Java-only `AdBlockerSelfTest` verifies domain boundaries, publisher hosts and allowed video resources during the GitHub Android build.
+
+## Android RC16: SportPlus in-app player + first-party betting banners
+
+RC15 only filtered a small set of third-party ad hostnames; screenshots from the phone showed first-party **Stake / 1win** gambling cards remained visible next to the match player. In RC16:
+
+- `anflix-cosmetic-filter.js` is injected into SportPlus/LiveBall top-level pages after load, watches for newly inserted sponsor cards, and hides identified first-party betting ads. It avoids `<video>`, `<iframe>`, audio, canvas and player containers, and turning ad blocking off restores hidden cards.
+- In the two sports WebViews, request filtering no longer blocks generic third-party ad/script domains that might also provide the player. Known gambling ad domains are still blocked, with video segments always exempted.
+- The sports toolbar now leads with **▶ Dahili uyum: AÇIK/KAPALI**, a toggle for an alternative Chrome-style User-Agent inside the **existing ANFLIX WebView**, rather than suggesting that an external Chrome tab is the in-app player. Changing it reloads the current page; the original **↗ Tarayıcı** fallback remains optional if a site uses capabilities that cannot be provided by Android WebView.
+- No SSL checks are bypassed, no DRM/paywall bypass or stream extraction is performed, and the external browser fallback cannot be filtered by ANFLIX. Unit tests validate ad-card cleanup and known ad-host/video exemptions; live SportPlus/LiveBall player compatibility must still be verified on a real device. Passing the APK build alone does not prove it.
