@@ -43,3 +43,11 @@ test('SportPlus football schedule and LiveBall Süper Lig have distinct verified
   assert.match(activity, /ANFLIXSportPlusWeb/);
   assert.match(activity, /first = Math\.max\(0, Math\.min\(sites\.length - 1,/);
 });
+
+test('High-memory remote sports sites are capped to prevent tab-switch ANRs', () => {
+  assert.match(activity, /MAX_LIVE_WEBVIEWS = 2/);
+  assert.match(activity, /limitWebViews\(index\)/);
+  assert.match(activity, /savedPages\[victim\] = state/);
+  assert.match(activity, /old\.destroy\(\)/);
+  assert.match(activity, /site\.restoreState\(saved\)/);
+});
