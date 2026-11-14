@@ -86,9 +86,9 @@ test('Ad blocking is a user switchable local preference that leaves video stream
 test('SportPlus has a genuine in-app compatibility mode and does not require external Chrome', () => {
  assert.match(activity, /settings\.setUserAgentString\(chromeCompatibleAgent/);
  assert.match(activity, /sportCompatibility = getSharedPreferences/);
- assert.match(activity, /this::toggleSportCompatibility/);
+ assert.match(activity, /this::openGeckoSports/);
  assert.match(activity, /view\.reload\(\)/);
- assert.match(activity, /"▶ Dahili uyum: AÇIK"/);
+ assert.match(activity, /"🦊 Dahili futbol oynatıcı"/);
  assert.match(activity, /settings\.setMediaPlaybackRequiresUserGesture\(false\)/);
 });
 test('Ad filtering now targets SportPlus first-party ads without interrupting player scripts', () => {
@@ -97,4 +97,20 @@ test('Ad filtering now targets SportPlus first-party ads without interrupting pl
  assert.match(activity, /index >= LIVEBALL && !AdBlocker\.isGamblingAdHost/);
  assert.match(activity, /if \(index >= LIVEBALL && isMediaResource/);
  assert.match(activity, /__anflixCosmetic\.stop\(\)/);
+});
+
+test('Alternative sports player uses embedded GeckoView, not a Chrome Custom Tab',()=>{
+ const file=readFileSync(new URL('./src/main/java/app/anflix/mobile/SportsGeckoActivity.java',import.meta.url),'utf8');
+ const ext=JSON.parse(readFileSync(new URL('./src/main/assets/anflix-sports-extension/manifest.json',import.meta.url),'utf8'));
+ assert.match(file,/new GeckoSession\(\)/);
+ assert.match(file,/new GeckoView\(this\)/);
+ assert.match(file,/gecko\.setSession\(session\)/);
+ assert.match(file,/ensureBuiltIn\(EXTENSION, EXT_ID\)/);
+ assert.match(file,/session\.loadUri\(url\)/);
+ assert.match(file,/isAllowedUrl/);
+ assert.match(manifest,/\.SportsGeckoActivity/);
+ assert.equal(ext.browser_specific_settings.gecko.id,'anflix-sports@anflix.local');
+ assert.equal(ext.content_scripts[0].all_frames,true);
+ assert.equal(ext.content_scripts[0].run_at,'document_start');
+ assert.ok(ext.permissions.includes('webRequestBlocking'));
 });
