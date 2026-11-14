@@ -51,3 +51,20 @@ test('High-memory remote sports sites are capped to prevent tab-switch ANRs', ()
   assert.match(activity, /old\.destroy\(\)/);
   assert.match(activity, /site\.restoreState\(saved\)/);
 });
+
+test('TLS errors are always blocked but broken subresources never obscure a playing episode', () => {
+ assert.match(activity, /handler\.cancel\(\)/);
+ assert.doesNotMatch(activity, /handler\.proceed\(\)/);
+ assert.match(activity, /isMainDocumentSslFailure\(view, problem\)/);
+ assert.match(activity, /failed\.equals\(view\.getUrl\(\)\)/);
+ assert.match(activity, /SSL_BLOCKED host=/);
+});
+test('Sports tab offers browser-powered fallback without redirecting arbitrary ad hosts', () => {
+ assert.match(activity, /sportBrowserRow\.setVisibility\(index >= LIVEBALL \? View\.VISIBLE : View\.GONE\)/);
+ assert.match(activity, /this::openSportsInBrowser/);
+ assert.match(activity, /CustomTabsIntent\.Builder\(\)/);
+ assert.match(activity, /tab\.launchUrl\(this, uri\)/);
+ assert.match(activity, /allowedHost/);
+ assert.match(activity, /Uri\.parse\(START_URLS\[active\]\)/);
+ assert.match(activity, /setMixedContentMode\(WebSettings\.MIXED_CONTENT_NEVER_ALLOW\)/);
+});
