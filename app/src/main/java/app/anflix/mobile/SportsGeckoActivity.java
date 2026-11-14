@@ -127,9 +127,10 @@ public final class SportsGeckoActivity extends Activity {
     header.setBackgroundColor(0xff191621);
     content.addView(header, new LinearLayout.LayoutParams(-1, dp(54)));
 
-    TextView brand = label("ANFLIX", 19, ACCENT);
-    brand.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-    header.addView(brand, new LinearLayout.LayoutParams(dp(90), -1));
+    android.widget.ImageView anflixMark = new android.widget.ImageView(this);
+    anflixMark.setImageResource(R.drawable.anflix_icon_mark);
+    anflixMark.setContentDescription("ANFLIX");
+    header.addView(anflixMark, new LinearLayout.LayoutParams(dp(48), -1));
     status = label("🦊 Gecko", 12, Color.WHITE);
     status.setSingleLine(true);
     status.setEllipsize(android.text.TextUtils.TruncateAt.END);
