@@ -2,6 +2,9 @@ package app.anflix.mobile;
 
 import android.app.Activity;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.IOException;
 import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.browser.customtabs.CustomTabColorSchemeParams;
 import android.widget.Toast;
@@ -57,7 +60,10 @@ public final class FilmMakinesiActivity extends Activity {
   private LinearLayout sportBrowserRow;
   private LinearLayout privacyBar;
   private Button adblockToggle;
+  private Button compatibilityToggle;
   private volatile boolean adBlockEnabled = true;
+  private boolean sportCompatibility = true;
+  private String cosmeticScript;
   private ProgressBar loading;
   private TextView title;
   private TextView error;
@@ -104,6 +110,17 @@ public final class FilmMakinesiActivity extends Activity {
     super.onCreate(state);
     adBlockEnabled = getSharedPreferences("ANFLIX_PRIVACY", MODE_PRIVATE)
         .getBoolean("adblock_enabled", true);
+    sportCompatibility = getSharedPreferences("ANFLIX_PRIVACY", MODE_PRIVATE)
+        .getBoolean("sport_compatibility", true);
+    try (InputStream input = getAssets().open("anflix-cosmetic-filter.js");
+         ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+      byte[] buffer = new byte[4096];
+      int size;
+      while ((size = input.read(buffer)) != -1) output.write(buffer, 0, size);
+      cosmeticScript = output.toString("UTF-8");
+    } catch (IOException e) {
+      Log.e("ANFLIXAdBlock", "COSMETIC_SCRIPT_UNAVAILABLE", e);
+    }
     getWindow().setStatusBarColor(COLOR_BG);
     getWindow().setNavigationBarColor(Color.BLACK);
     if (Build.VERSION.SDK_INT >= 30) {
@@ -169,11 +186,13 @@ public final class FilmMakinesiActivity extends Activity {
     sportBrowserRow.setGravity(Gravity.CENTER_VERTICAL);
     sportBrowserRow.setPadding(dp(10), dp(2), dp(10), dp(2));
     sportBrowserRow.setBackgroundColor(0xff201c27);
-    TextView help = text("Video açılmıyor mu?", 12, 0xffcec6d0);
-    sportBrowserRow.addView(help, new LinearLayout.LayoutParams(0, dp(40), 1f));
-    Button browserFallback = button("🌐 Tarayıcı oynatıcısı", this::openSportsInBrowser);
+    compatibilityToggle = button("", this::toggleSportCompatibility);
+    compatibilityToggle.setTextSize(12);
+    sportBrowserRow.addView(compatibilityToggle, new LinearLayout.LayoutParams(0, dp(40), 1f));
+    Button browserFallback = button("↗ Tarayıcı", this::openSportsInBrowser);
     browserFallback.setTextSize(12);
-    sportBrowserRow.addView(browserFallback, new LinearLayout.LayoutParams(dp(185), dp(40)));
+    sportBrowserRow.addView(browserFallback, new LinearLayout.LayoutParams(dp(115), dp(40)));
+    updateCompatibilityButton();
     sportBrowserRow.setVisibility(View.GONE);
     column.addView(sportBrowserRow, new LinearLayout.LayoutParams(-1, dp(48)));
 
@@ -234,6 +253,12 @@ public final class FilmMakinesiActivity extends Activity {
     settings.setJavaScriptCanOpenWindowsAutomatically(false);
     settings.setSupportMultipleWindows(false);
     settings.setGeolocationEnabled(false);
+    settings.setUseWideViewPort(true);
+    settings.setLoadWithOverviewMode(true);
+    // Some sites incorrectly disable their player when they see WebView's "wv"
+    // UA marker. Compatibility mode is still the SAME embedded WebView, not Chrome.
+    if (index >= LIVEBALL && sportCompatibility)
+      settings.setUserAgentString(chromeCompatibleAgent(settings.getUserAgentString()));
 
     CookieManager.getInstance().setAcceptCookie(true);
     CookieManager.getInstance().setAcceptThirdPartyCookies(site, true);
@@ -245,7 +270,14 @@ public final class FilmMakinesiActivity extends Activity {
         if (!adBlockEnabled || req == null || req.isForMainFrame()) return null;
         Uri uri = req.getUrl();
         if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())) return null;
-        if (!AdBlocker.shouldBlock(uri.getHost(), uri.getPath(), false)) return null;
+        // Player sites can depend on third-party scripts that broad host lists
+        // incorrectly identify as ads. In sports tabs, only obvious gambling-ad
+        // hosts are blocked at the network layer; banners are cleaned cosmetically.
+        if (index >= LIVEBALL && !AdBlocker.isGamblingAdHost(uri.getHost()))
+          return null;
+        if (index < LIVEBALL && !AdBlocker.shouldBlock(uri.getHost(), uri.getPath(), false))
+          return null;
+        if (index >= LIVEBALL && isMediaResource(uri.getPath())) return null;
         Log.d("ANFLIXAdBlock", "BLOCKED " + uri.getHost());
         return new WebResourceResponse("text/plain", "UTF-8",
             new ByteArrayInputStream(new byte[0]));
@@ -267,6 +299,7 @@ public final class FilmMakinesiActivity extends Activity {
       @Override public void onPageFinished(WebView view, String url) {
         Log.i(TAGS[index], "PAGE_FINISH " + Uri.parse(url).getHost());
         if (active == index) loading.setVisibility(View.GONE);
+        applyCosmeticFilter(view, url, index);
       }
       @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError problem) {
         if (req.isForMainFrame() && active == index) showError(TITLES[index] + " sayfası yüklenemedi. ↻ ile yeniden dene.");
@@ -444,6 +477,57 @@ public final class FilmMakinesiActivity extends Activity {
     error.setVisibility(View.VISIBLE);
   }
 
+  private static boolean isMediaResource(String path) {
+    if (path == null) return false;
+    String name = path.toLowerCase(java.util.Locale.ROOT);
+    return name.endsWith(".mp4") || name.endsWith(".m3u8") ||
+        name.endsWith(".mpd") || name.endsWith(".m4s") ||
+        name.endsWith(".ts") || name.endsWith(".webm") ||
+        name.endsWith(".vtt") || name.endsWith(".srt");
+  }
+
+  /** Chrome-style UA for compatibility testing, not a promise of Chrome feature parity. */
+  private static String chromeCompatibleAgent(String current) {
+    if (current == null) return "";
+    return current.replace("; wv", "").replace("Version/4.0 ", "");
+  }
+
+  private void applyCosmeticFilter(WebView view, String url, int index) {
+    if (!adBlockEnabled || index < LIVEBALL || cosmeticScript == null) return;
+    Uri uri;
+    try { uri = Uri.parse(url); } catch (Exception e) { return; }
+    String host = uri.getHost();
+    if (host == null || !"https".equalsIgnoreCase(uri.getScheme())) return;
+    String name = host.toLowerCase(java.util.Locale.ROOT);
+    boolean allowed = name.equals("sportplus.tv") || name.endsWith(".sportplus.tv") ||
+        name.equals("liveball.sx") || name.endsWith(".liveball.sx");
+    if (allowed) view.evaluateJavascript(cosmeticScript, null);
+  }
+
+  private void updateCompatibilityButton() {
+    if (compatibilityToggle != null)
+      compatibilityToggle.setText(sportCompatibility
+          ? "▶ Dahili uyum: AÇIK" : "▶ Dahili uyum: KAPALI");
+  }
+
+  private void toggleSportCompatibility() {
+    if (active < LIVEBALL) return;
+    sportCompatibility = !sportCompatibility;
+    getSharedPreferences("ANFLIX_PRIVACY", MODE_PRIVATE).edit()
+        .putBoolean("sport_compatibility", sportCompatibility).apply();
+    updateCompatibilityButton();
+    WebView view = sites[active];
+    if (view != null) {
+      WebSettings settings = view.getSettings();
+      String current = settings.getUserAgentString();
+      if (sportCompatibility) settings.setUserAgentString(chromeCompatibleAgent(current));
+      else settings.setUserAgentString(WebSettings.getDefaultUserAgent(this));
+      view.reload();
+    }
+    Toast.makeText(this,
+        "Dahili oynatıcı modu değişti. Sayfa yenilendi.", Toast.LENGTH_SHORT).show();
+  }
+
   private void updateAdBlockButton() {
     if (adblockToggle == null) return;
     adblockToggle.setText(adBlockEnabled ? "🛡 Reklam engelleme: AÇIK" : "🛡 Reklam engelleme: KAPALI");
@@ -456,6 +540,12 @@ public final class FilmMakinesiActivity extends Activity {
     getSharedPreferences("ANFLIX_PRIVACY", MODE_PRIVATE).edit()
         .putBoolean("adblock_enabled", adBlockEnabled).apply();
     updateAdBlockButton();
+    for (int i = LIVEBALL; i < sites.length; i++) {
+      if (sites[i] == null) continue;
+      if (adBlockEnabled) applyCosmeticFilter(sites[i], sites[i].getUrl(), i);
+      else sites[i].evaluateJavascript(
+          "if(window.__anflixCosmetic)window.__anflixCosmetic.stop();", null);
+    }
     Log.i("ANFLIXAdBlock", adBlockEnabled ? "ENABLED" : "DISABLED");
     // Existing video is not interrupted. A future reload picks up the toggle
     // for already loaded ad elements; new network requests use it immediately.
