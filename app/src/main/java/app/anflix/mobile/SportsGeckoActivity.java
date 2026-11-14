@@ -18,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import org.mozilla.geckoview.AllowOrDeny;
 import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoResult;
 import org.mozilla.geckoview.WebExtension;
@@ -30,8 +31,7 @@ import org.mozilla.geckoview.GeckoView;
 /**
  * Firefox's Gecko engine inside ANFLIX (no external browser or Custom Tab).
  *
- * Runs as an opt-in alternative to Android WebView for websites whose player
- * does not initialize in WebView. Real playback is site/codec/region dependent.
+ * Hosts both sports tabs. Playback depends on the site, codec and region.
  * An app-bundled WebExtension removes known gambling ads and first-party cards.
  */
 public final class SportsGeckoActivity extends Activity {
@@ -202,6 +202,31 @@ public final class SportsGeckoActivity extends Activity {
         }
       });
       session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
+        @Override public GeckoResult<AllowOrDeny> onLoadRequest(
+            GeckoSession s, LoadRequest request) {
+          if (!isAllowedUrl(currentSite, request.uri)) {
+            Log.i("ANFLIXGecko", "BLOCKED_TOP_LEVEL_NAVIGATION");
+            return GeckoResult.fromValue(AllowOrDeny.DENY);
+          }
+          if (request.target == TARGET_WINDOW_NEW) {
+            if (request.hasUserGesture) {
+              String destination = request.uri;
+              gecko.post(() -> {
+                if (session == s && isAllowedUrl(currentSite, destination)) {
+                  s.loadUri(destination);
+                }
+              });
+            }
+            return GeckoResult.fromValue(AllowOrDeny.DENY);
+          }
+          return GeckoResult.fromValue(AllowOrDeny.ALLOW);
+        }
+
+        @Override public GeckoResult<GeckoSession> onNewSession(GeckoSession s, String uri) {
+          return null;
+        }
+
+
         @Override public void onCanGoBack(GeckoSession s, boolean available) {
           hasHistory = available;
         }

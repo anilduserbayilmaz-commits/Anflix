@@ -7,6 +7,10 @@ on:
       - 'build.gradle'
       - 'settings.gradle'
       - '.github/workflows/android-debug.yml'
+  pull_request:
+    paths:
+      - 'app/**'
+      - '.github/workflows/android-debug.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -73,16 +77,45 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK"
           done
-          cp "$ARM" ANFLIX_v1.4.0_RC17_arm64.apk
-          cp "$EMU" ANFLIX_v1.4.0_RC17_debug.apk
-          sha256sum ANFLIX_v1.4.0_RC17_arm64.apk ANFLIX_v1.4.0_RC17_debug.apk > ANFLIX_v1.4.0_RC17_debug.sha256
+          cp "$ARM" ANFLIX_v1.4.1_RC18_arm64.apk
+          cp "$EMU" ANFLIX_v1.4.1_RC18_debug.apk
+          sha256sum ANFLIX_v1.4.1_RC18_arm64.apk ANFLIX_v1.4.1_RC18_debug.apk > ANFLIX_v1.4.1_RC18_debug.sha256
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_v1.4.0_RC17_debug_APK
+          name: ANFLIX_v1.4.1_RC18_debug_APK
           path: |
-            ANFLIX_v1.4.0_RC17_arm64.apk
-            ANFLIX_v1.4.0_RC17_debug.apk
-            ANFLIX_v1.4.0_RC17_debug.sha256
+            ANFLIX_v1.4.1_RC18_arm64.apk
+            ANFLIX_v1.4.1_RC18_debug.apk
+            ANFLIX_v1.4.1_RC18_debug.sha256
           retention-days: 30
           if-no-files-found: error
+  sports-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ANFLIX_v1.4.1_RC18_debug_APK
+          path: preview
+      - name: Enable KVM access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Check embedded sports and ad filters
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash .github/scripts/anflix-gecko-smoke.sh preview/ANFLIX_v1.4.1_RC18_debug.apk
+      - name: Upload emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANFLIX_RC18_gecko_smoke
+          path: gecko-evidence
