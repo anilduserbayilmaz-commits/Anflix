@@ -286,7 +286,10 @@ public final class FilmMakinesiActivity extends Activity {
         Uri url = req.getUrl();
         if (url != null && "https".equalsIgnoreCase(url.getScheme())) {
           // Stop navigation to known advertising domains, not regular websites.
-          if (adBlockEnabled && AdBlocker.isKnownAdHost(url.getHost())) return true;
+          if (adBlockEnabled &&
+              (AdBlocker.isKnownAdHost(url.getHost()) ||
+               (index >= LIVEBALL && AdBlocker.isGamblingAdHost(url.getHost()))))
+            return true;
           return false;
         }
         if (req.isForMainFrame() && active == index) showError("Bu bağlantı açılamıyor.");
