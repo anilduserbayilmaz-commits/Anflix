@@ -24,6 +24,7 @@ import org.mozilla.geckoview.WebExtension;
 import org.json.JSONObject;
 import org.mozilla.geckoview.WebExtensionController;
 import org.mozilla.geckoview.GeckoSession;
+import org.mozilla.geckoview.MediaSession;
 import org.mozilla.geckoview.GeckoView;
 
 /**
@@ -165,6 +166,23 @@ public final class SportsGeckoActivity extends Activity {
     try {
       if (runtime == null) runtime = GeckoRuntime.create(getApplicationContext());
       session = new GeckoSession();
+      // The site's player has to actually enter playing state; page load alone
+      // does not prove a match is streaming. Show media activity honestly.
+      session.setMediaSessionDelegate(new MediaSession.Delegate() {
+        @Override public void onActivated(GeckoSession s, MediaSession media) {
+          Log.i("ANFLIXMedia", "ACTIVATED");
+        }
+        @Override public void onPlay(GeckoSession s, MediaSession media) {
+          Log.i("ANFLIXMedia", "PLAYING");
+          status.setText("▶ Medya oynatılıyor · " + currentSite);
+        }
+        @Override public void onPause(GeckoSession s, MediaSession media) {
+          Log.i("ANFLIXMedia", "PAUSED");
+        }
+        @Override public void onStop(GeckoSession s, MediaSession media) {
+          Log.i("ANFLIXMedia", "STOPPED");
+        }
+      });
       session.setContentDelegate(new GeckoSession.ContentDelegate() {
         @Override public void onFullScreen(GeckoSession s, boolean yes) {
           fullscreen = yes;
