@@ -7,8 +7,8 @@ android {
         applicationId 'app.anflix.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 37
-        versionName '1.4.0-rc18'
+        versionCode 39
+        versionName '1.4.0-rc18-adblock1'
     }
     // Large native GeckoView libraries: package one CPU architecture per APK.
     // Pixel 9 uses arm64-v8a; GitHub Android emulator uses x86_64.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "ANFLIX Sports Privacy",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Filter sports gambling overlays and ad redirects, including iframe ads, while preserving playback",
   "browser_specific_settings": {
     "gecko": {
