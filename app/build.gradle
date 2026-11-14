@@ -20,6 +20,13 @@ android {
             universalApk false
         }
     }
+    // Native GeckoView .so files are ~168 MB uncompressed on ARM64.
+    // Extract them during install instead of storing them uncompressed in APK.
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
     buildFeatures { buildConfig true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
