@@ -19,6 +19,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import org.mozilla.geckoview.GeckoRuntime;
+import org.mozilla.geckoview.WebExtensionController;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
 
@@ -210,17 +211,21 @@ public final class SportsGeckoActivity extends Activity {
   private void installFilterAndOpen() {
     boolean enabled = getSharedPreferences("ANFLIX_PRIVACY", MODE_PRIVATE)
         .getBoolean("adblock_enabled", true);
-    if (!enabled) {
-      status.setText("🦊 Reklam filtreleme kapalı");
-      session.loadUri(url);
-      return;
-    }
-    // Built-in addon runs at document_start across matched SportPlus/LiveBall
-    // frames, unlike the old WebView pageFinished-only JS injection.
+    // Built-in addon persists across GeckoRuntime sessions. Enabling/disabling
+    // it explicitly keeps ANFLIX's saved Reklam engelleme toggle truthful.
     runtime.getWebExtensionController().ensureBuiltIn(EXTENSION, EXT_ID).accept(
         extension -> {
-          Log.i("ANFLIXGecko", "ADFILTER_READY " + EXT_ID);
-          session.loadUri(url);
+          int source = WebExtensionController.EnableSource.USER;
+          (enabled ? runtime.getWebExtensionController().enable(extension, source)
+                   : runtime.getWebExtensionController().disable(extension, source))
+              .accept(updated -> {
+                Log.i("ANFLIXGecko", enabled ? "ADFILTER_READY " + EXT_ID : "ADFILTER_DISABLED");
+                session.loadUri(url);
+              }, error -> {
+                Log.e("ANFLIXGecko", "ADFILTER_TOGGLE_FAILED", error);
+                status.setText("🦊 Reklam filtresi durumu belirsiz");
+                session.loadUri(url);
+              });
         },
         error -> {
           Log.e("ANFLIXGecko", "ADFILTER_FAILED", error);
