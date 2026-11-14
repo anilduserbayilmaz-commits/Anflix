@@ -53,6 +53,18 @@ grep -q 'ANFLIXGecko.*PAGE_START' gecko-evidence/logcat.txt || fail "Gecko nativ
 grep -q 'ANFLIXGecko.*ADFILTER_READY' gecko-evidence/logcat.txt || fail "Firefox built-in gambling-ad filter extension did not load"
 grep -q 'ANFLIXAdAudit.*ads=' gecko-evidence/logcat.txt || fail "Built-in cosmetic content script did not run and report ad counts"
 grep -q 'ANFLIX' gecko-evidence/sportplus-gecko.xml || fail "ANFLIX toolbar absent in native Gecko view"
+# Exploratory fixture test: discover whether a live sports player raises a real
+# Gecko media session. A fixture can be unavailable or geoblocked on the CI IP,
+# so don't incorrectly pass/fail the core engine test based on video rights.
+adb shell input tap 170 382 || true
+sleep 18
+snap fixture
+adb logcat -d -v time > gecko-evidence/fixture-logcat.txt
+if grep -q 'ANFLIXMedia.*PLAYING' gecko-evidence/fixture-logcat.txt; then
+  echo 'MediaSession PLAYING was observed (cannot independently verify which match/content)' > gecko-evidence/MEDIA_STATUS.txt
+else
+  echo 'No MediaSession PLAYING event observed for the sampled fixture; actual football streaming is NOT confirmed.' > gecko-evidence/MEDIA_STATUS.txt
+fi
 adb shell input keyevent 4
 sleep 3
 snap returned
