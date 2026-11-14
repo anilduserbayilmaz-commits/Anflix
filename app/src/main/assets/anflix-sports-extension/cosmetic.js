@@ -8,9 +8,9 @@
   if (!/^(?:.*\.)?(?:sportplus\.tv|liveball\.sx)$/.test(origin)) return;
   if (globalThis.__ANFLIX_SPORTS_FILTER__) return;
   globalThis.__ANFLIX_SPORTS_FILTER__ = true;
-  const brand = /(?:^|\W)(?:1xbet|1win|stake|888starz|melbet|mostbet|parimatch|bizbet|pinup)(?:\W|$)/i;
+  const brand = /(?:^|\W)(?:1xbet|1win|stake|888starz|melbet|mostbet|parimatch|bizbet|vave|pinup)(?:\W|$)/i;
   const promo = /betting|casino|gambling|poker|bonus|sportsbook|bahis|yüksek oran|sports betting|kazan|ücretsiz bahis|bet slip/i;
-  const adDomain = /^(?:.+\.)?(?:stake\.com|1win\.com|1win\.bet|1xbet\.com|888starz\.com|bizbet\.[a-z]+)$/i;
+  const adDomain = /^(?:.+\.)?(?:stake\.com|1win\.com|1win\.bet|1xbet\.com|888starz\.com|bizbet\.[a-z]+|vave\.[a-z]+)$/i;
   const seen = new WeakSet();
   let hidden = 0, queued = false, lastReport = "", scanned = 0;
 
