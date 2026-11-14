@@ -29,10 +29,10 @@ hits.sort(key=lambda r:(not r[0],r[1]))
 print(hits[0][2],hits[0][3])
 PY
 }
-test -s preview/ANFLIX_v1.3.5_RC14_debug.apk || fail "Missing RC8 APK"
+test -s preview/ANFLIX_v1.3.6_RC15_debug.apk || fail "Missing RC8 APK"
 adb shell wm size 432x960
 adb shell wm density 160
-adb install -r preview/ANFLIX_v1.3.5_RC14_debug.apk || fail "Install failed"
+adb install -r preview/ANFLIX_v1.3.6_RC15_debug.apk || fail "Install failed"
 command -v ffmpeg >/dev/null || fail "ffmpeg required for fully owned video test"
 ffmpeg -hide_banner -loglevel error -f lavfi -i "color=c=blue:s=320x180:r=15" -f lavfi -i "sine=frequency=440:sample_rate=44100" -t 20 -c:v mpeg4 -q:v 4 -c:a aac -shortest -y local-evidence/ANFLIX_Local_Test.mp4 || fail "MP4 generation"
 adb push local-evidence/ANFLIX_Local_Test.mp4 /sdcard/Download/ANFLIX_Local_Test.mp4 >/dev/null || fail "Push video"
