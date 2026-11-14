@@ -92,20 +92,21 @@ jobs:
           test -s "$EMU"
           unzip -p "$ARM" assets/ublock-origin/manifest.json | grep -Fq '"1.76.2"'
           for APK in "$ARM" "$EMU"; do
+            unzip -p "$APK" assets/ublock-origin/_locales/en/messages.json > /dev/null
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK"
           done
-          cp "$ARM" ANFLIX_v1.4.0_RC18_uBlock_arm64.apk
-          cp "$EMU" ANFLIX_v1.4.0_RC18_uBlock_debug.apk
-          sha256sum ANFLIX_v1.4.0_RC18_uBlock_arm64.apk ANFLIX_v1.4.0_RC18_uBlock_debug.apk > ANFLIX_v1.4.0_RC18_uBlock_debug.sha256
+          cp "$ARM" ANFLIX_v1.4.0_RC18_uBlock2_arm64.apk
+          cp "$EMU" ANFLIX_v1.4.0_RC18_uBlock2_debug.apk
+          sha256sum ANFLIX_v1.4.0_RC18_uBlock2_arm64.apk ANFLIX_v1.4.0_RC18_uBlock2_debug.apk > ANFLIX_v1.4.0_RC18_uBlock2_debug.sha256
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_v1.4.0_RC18_uBlock_debug_APK
+          name: ANFLIX_v1.4.0_RC18_uBlock2_debug_APK
           path: |
-            ANFLIX_v1.4.0_RC18_uBlock_arm64.apk
-            ANFLIX_v1.4.0_RC18_uBlock_debug.apk
-            ANFLIX_v1.4.0_RC18_uBlock_debug.sha256
+            ANFLIX_v1.4.0_RC18_uBlock2_arm64.apk
+            ANFLIX_v1.4.0_RC18_uBlock2_debug.apk
+            ANFLIX_v1.4.0_RC18_uBlock2_debug.sha256
           retention-days: 30
           if-no-files-found: error
   android-live-check:
@@ -115,14 +116,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: ANFLIX_v1.4.0_RC18_uBlock_debug_APK
+          name: ANFLIX_v1.4.0_RC18_uBlock2_debug_APK
       - name: Enable KVM
         run: sudo chmod a+rw /dev/kvm
       - name: Prepare emulator checks
         run: |
           cat >check-live.sh <<'SH'
           mkdir -p evidence
-          adb install ANFLIX_v1.4.0_RC18_uBlock_debug.apk
+          adb install ANFLIX_v1.4.0_RC18_uBlock2_debug.apk
           adb shell wm size 432x960
           adb shell wm density 160
           trap 'adb logcat -d > evidence/logcat.txt' EXIT
@@ -143,8 +144,10 @@ jobs:
           adb logcat -d > evidence/logcat.txt
           grep -E 'UBLOCK_READY|UBLOCK_FAILED|PAGE_START|PAGE_STOP' evidence/logcat.txt
           grep -q UBLOCK_READY evidence/logcat.txt
+          ! grep -q UBLOCK_FAILED evidence/logcat.txt
           grep -q 'PAGE_START .*liveball.sx' evidence/logcat.txt
           grep -q 'PAGE_START .*sportplus.tv' evidence/logcat.txt
+          test "$(grep -c 'ANFLIXGecko: PAGE_STOP success=true' evidence/logcat.txt)" -ge 2
           SH
       - name: Run ANFLIX against both live sites on Android
         uses: reactivecircus/android-emulator-runner@v2
