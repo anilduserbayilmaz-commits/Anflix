@@ -5,10 +5,18 @@
 (() => {
   "use strict";
   const origin = location.hostname.toLowerCase();
-  if (!/^(?:.*\.)?(?:sportplus\.tv|liveball\.sx)$/.test(origin)) return;
+  const sportsHost = /^(?:.*\.)?(?:sportplus\.tv|liveball\.sx)$/;
+  let sportsFrame = sportsHost.test(origin);
+  // The playable video may be embedded from a third-party origin. Keep the
+  // conservative ad cleanup active in direct sports iframes too.
+  try {
+    if (!sportsFrame && document.referrer)
+      sportsFrame = sportsHost.test(new URL(document.referrer).hostname.toLowerCase());
+  } catch (_) {}
+  if (!sportsFrame) return;
   if (globalThis.__ANFLIX_SPORTS_FILTER__) return;
   globalThis.__ANFLIX_SPORTS_FILTER__ = true;
-  const brand = /(?:^|\W)(?:1xbet|1win|stake|888starz|melbet|mostbet|parimatch|bizbet|vave|pinup)(?:\W|$)/i;
+  const brand = /(?:^|\W)(?:1xbet|1win|stake|888starz|melbet|mostbet|parimatch|bizbet|vave|pinup|betwinner|bet365)(?:\W|$)/i;
   const promo = /betting|casino|gambling|poker|bonus|sportsbook|bahis|yüksek oran|sports betting|kazan|ücretsiz bahis|bet slip/i;
   const adDomain = /^(?:.+\.)?(?:stake\.com|1win\.com|1win\.bet|1xbet\.com|888starz\.com|bizbet\.[a-z]+|vave\.[a-z]+)$/i;
   const seen = new WeakSet();
@@ -50,6 +58,11 @@
     const classified = /advert|banner|sponsor|promo|floating|sticky|betting|casino|popup|overlay/i
       .test(String(n.className || "") + " " + String(n.id || ""));
     if (adHref(target)) return true;
+    // Generic picture banners often contain baked-in gambling text that isn't
+    // available to DOM text scanners. Only target classified, externally-linked
+    // picture promos; keep match cards and any player-containing container.
+    if (classified && /banner|advert|sponsor|promo/i.test(String(n.className || "") + " " + String(n.id || ""))
+        && n.querySelector("img") && link && link.getAttribute("target") === "_blank") return true;
     return (brand.test(t) || brand.test(img)) &&
       (classified || promo.test(t) || /logo|icon|banner|promotion/i.test(img) ||
        !!n.querySelector("img") || n.matches("img"));
@@ -110,8 +123,9 @@
     if (!img || !close) return false;
     const name = String(element.className || "") + " " + String(element.id || "");
     const text = String(element.textContent || "");
-    return /banner|ad|promo|floating|sticky|overlay|fixed|sponsor/i.test(name) ||
-        brand.test(text) || promo.test(text);
+    // A wide, dismissible, fixed picture placed over the bottom of the sports
+    // page is an overlay ad even when its bitmap has no alt text or branding.
+    return true;
   }
   function removeFloatingAds() {
     const nodes = document.querySelectorAll("div,section,aside");
@@ -145,5 +159,14 @@
   });
   observer.observe(document,{subtree:true,childList:true,characterData:true});
   document.addEventListener("DOMContentLoaded",scan,{once:true});
+  document.addEventListener("click", event => {
+    const target = event.target;
+    const link = target && typeof target.closest === "function"
+      ? target.closest("a[href]") : null;
+    if (link && adHref(link.getAttribute("href"))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
   if(document.readyState!=="loading")scan();
 })();

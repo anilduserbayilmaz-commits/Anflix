@@ -77,3 +77,17 @@ test('Gecko extension executes early in frames and blocks narrowly-scoped ad req
   assert.match(requestFilter,/stake\.com/);
   assert.match(requestFilter,/1xbet\.com/);
 });
+
+test('Gecko request blocker prevents off-site popunders and known ad hosts without blocking media',()=>{
+  let beforeRequest;
+  const webRequest={onBeforeRequest:{addListener:fn=>{beforeRequest=fn}}};
+  vm.runInNewContext(requestFilter,{browser:{webRequest},URL});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'main_frame',url:'https://stake.com/lobby'}))),{cancel:true});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'main_frame',url:'https://unrelated-popunder.example/'}))),{cancel:true});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'main_frame',url:'https://tur.sportplus.tv/football/'}))),{});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'sub_frame',url:'https://video.example.org/embed/'}))),{});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'script',url:'https://ads.mgid.com/ad.js'}))),{cancel:true});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'xmlhttprequest',url:'https://cdn.example.org/match.m3u8'}))),{});
+  assert.equal(manifest.content_scripts[0].matches[0],'<all_urls>');
+  assert.match(script,/document\.referrer/);
+});

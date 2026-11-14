@@ -30,20 +30,17 @@ hits.sort(key=lambda p:(not p[0],-p[1]))
 print(hits[0][2],hits[0][3])
 PY
 }
-test -s preview/ANFLIX_v1.4.0_RC17_debug.apk || fail "Gecko RC17 APK missing"
+test -s preview/ANFLIX_v1.4.0_RC18_debug.apk || fail "Gecko RC18 APK missing"
 adb shell wm size 432x960
 adb shell wm density 160
-adb install -r preview/ANFLIX_v1.4.0_RC17_debug.apk || fail "Gecko APK install"
+adb install -r preview/ANFLIX_v1.4.0_RC18_debug.apk || fail "Gecko APK install"
 adb logcat -c
 adb shell monkey -p app.anflix.mobile -c android.intent.category.LAUNCHER 1 >/dev/null || fail "ANFLIX launcher"
 sleep 17
 snap home
 coord=$(tap_label 'SportPlus TR') || fail "SportPlus tab missing"
 adb shell input tap $coord
-sleep 12
-snap sportplus-webview
-coord=$(tap_label 'Dahili futbol') || fail "Embedded Gecko motor entry not clickable"
-adb shell input tap $coord
+# Sports tab must launch the built-in Gecko player directly: no second tap.
 sleep 32
 snap sportplus-gecko
 adb shell dumpsys activity activities > gecko-evidence/activity.txt

@@ -216,8 +216,8 @@ public final class FilmMakinesiActivity extends Activity {
 
     tabButtons[DIZILLA] = button("Dizilla", () -> showTab(DIZILLA));
     tabButtons[FILM] = button("FilmMakinesi", () -> showTab(FILM));
-    tabButtons[LIVEBALL] = button("LiveBall SL", () -> showTab(LIVEBALL));
-    tabButtons[SPORTPLUS] = button("SportPlus TR", () -> showTab(SPORTPLUS));
+    tabButtons[LIVEBALL] = button("LiveBall SL", () -> openGeckoSports(LIVEBALL));
+    tabButtons[SPORTPLUS] = button("SportPlus TR", () -> openGeckoSports(SPORTPLUS));
     for (Button tab : tabButtons) {
       tab.setTextSize(11);
       tab.setSingleLine(true);
@@ -237,7 +237,12 @@ public final class FilmMakinesiActivity extends Activity {
         savedPages[i] = state.getBundle("siteState" + i);
       }
     }
-    showTab(first);
+    // Launch the real built-in Gecko player directly; no WebView intermediary
+    // and no second "Dahili futbol oynatıcı" tap.
+    if (first >= LIVEBALL) {
+      showTab(DIZILLA);
+      openGeckoSports(first);
+    } else showTab(first);
   }
 
   private WebView createBrowser(int index, boolean loadHome) {
@@ -444,16 +449,19 @@ public final class FilmMakinesiActivity extends Activity {
     return failed.equals(view.getUrl()) || failed.equals(view.getOriginalUrl());
   }
 
-  private void openGeckoSports() {
-    if (active < LIVEBALL || active >= sites.length) return;
+  private void openGeckoSports() { openGeckoSports(active); }
+
+  private void openGeckoSports(int index) {
+    if (index < LIVEBALL || index >= sites.length) return;
     Intent intent = new Intent(this, SportsGeckoActivity.class);
     intent.putExtra(SportsGeckoActivity.EXTRA_SITE,
-        active == LIVEBALL ? "liveball" : "sportplus");
-    WebView page = sites[active];
-    String current = page == null ? null : page.getUrl();
+        index == LIVEBALL ? "liveball" : "sportplus");
+    WebView page = sites[index];
+    String current = page == null ? START_URLS[index] : page.getUrl();
     // The receiving activity validates the hostname and HTTPS scheme again.
     intent.putExtra(SportsGeckoActivity.EXTRA_URL, current);
-    Log.i("ANFLIXGecko", "LAUNCH " + (active == LIVEBALL ? "liveball" : "sportplus"));
+    Log.i("ANFLIXGecko", "DIRECT_LAUNCH " +
+        (index == LIVEBALL ? "liveball" : "sportplus"));
     startActivity(intent);
   }
 
