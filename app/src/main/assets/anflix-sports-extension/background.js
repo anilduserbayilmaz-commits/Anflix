@@ -16,9 +16,14 @@
     const h = String(host || "").toLowerCase();
     return blocked.some(x => h === x || h.endsWith("." + x));
   }
+  const siteHosts = ["dizilla.la", "filmmakinesi.to", "liveball.sx", "sportplus.tv"];
   browser.webRequest.onBeforeRequest.addListener(details => {
     try {
       const host = new URL(details.url).hostname;
+      if (details.type === "main_frame") {
+        return siteHosts.some(site => host === site || host.endsWith("." + site))
+          ? {} : {cancel:true};
+      }
       return matches(host) ? {cancel:true} : {};
     } catch (_) { return {}; }
   }, {urls:["<all_urls>"]}, ["blocking"]);
