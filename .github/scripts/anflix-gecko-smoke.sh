@@ -30,42 +30,39 @@ hits.sort(key=lambda p:(not p[0],-p[1]))
 print(hits[0][2],hits[0][3])
 PY
 }
-test -s preview/ANFLIX_v1.4.0_RC17_debug.apk || fail "Gecko RC17 APK missing"
+apk=${1:?Pass the path to the x86_64 ANFLIX APK}
+test -s "$apk" || fail "Gecko APK missing"
 adb shell wm size 432x960
 adb shell wm density 160
-adb install -r preview/ANFLIX_v1.4.0_RC17_debug.apk || fail "Gecko APK install"
-adb logcat -c
+adb install -r "$apk" || fail "Gecko APK install"
 adb shell monkey -p app.anflix.mobile -c android.intent.category.LAUNCHER 1 >/dev/null || fail "ANFLIX launcher"
-sleep 17
-snap home
-coord=$(tap_label 'SportPlus TR') || fail "SportPlus tab missing"
-adb shell input tap $coord
 sleep 12
-snap sportplus-webview
-coord=$(tap_label 'Dahili futbol') || fail "Embedded Gecko motor entry not clickable"
-adb shell input tap $coord
-sleep 32
-snap sportplus-gecko
-adb shell dumpsys activity activities > gecko-evidence/activity.txt
-adb logcat -d -v time > gecko-evidence/logcat.txt
-grep -q 'SportsGeckoActivity' gecko-evidence/activity.txt || fail "Gecko engine activity not launched"
-grep -q 'ANFLIXGecko.*PAGE_START' gecko-evidence/logcat.txt || fail "Gecko native engine did not navigate to HTTPS SportPlus"
-grep -q 'ANFLIXGecko.*ADFILTER_READY' gecko-evidence/logcat.txt || fail "Firefox built-in gambling-ad filter extension did not load"
-grep -q 'ANFLIXAdAudit.*ads=' gecko-evidence/logcat.txt || fail "Built-in cosmetic content script did not run and report ad counts"
-grep -q 'ANFLIX' gecko-evidence/sportplus-gecko.xml || fail "ANFLIX toolbar absent in native Gecko view"
-# Exploratory fixture test: discover whether a live sports player raises a real
-# Gecko media session. A fixture can be unavailable or geoblocked on the CI IP,
-# so don't incorrectly pass/fail the core engine test based on video rights.
-adb shell input tap 170 382 || true
-sleep 18
-snap fixture
-adb logcat -d -v time > gecko-evidence/fixture-logcat.txt
-if grep -q 'ANFLIXMedia.*PLAYING' gecko-evidence/fixture-logcat.txt; then
-  echo 'MediaSession PLAYING was observed (cannot independently verify which match/content)' > gecko-evidence/MEDIA_STATUS.txt
-else
-  echo 'No MediaSession PLAYING event observed for the sampled fixture; actual football streaming is NOT confirmed.' > gecko-evidence/MEDIA_STATUS.txt
-fi
-adb shell input keyevent 4
-sleep 3
-snap returned
-echo 'PASS: ANFLIX embedded Gecko engine, in-app SportPlus navigation, built-in ad extension installed AND its page content script executed. Actual live match playback still needs real-device test.' | tee gecko-evidence/RESULT.txt
+snap home
+
+for site in sportplus liveball; do
+  case "$site" in
+    sportplus) label='SportPlus TR'; domain='tur.sportplus.tv' ;;
+    liveball) label='LiveBall SL'; domain='liveball.sx' ;;
+  esac
+  adb logcat -c
+  coord=$(tap_label "$label") || fail "$label missing"
+  read -r x y <<< "$coord"
+  adb shell input tap "$x" "$y"
+  for attempt in {1..20}; do
+    adb logcat -d -v time > "gecko-evidence/$site.log"
+    if grep -q 'ANFLIXAdAudit.*ads=' "gecko-evidence/$site.log"; then break; fi
+    sleep 2
+  done
+  snap "$site"
+  adb shell dumpsys activity activities > "gecko-evidence/$site-activity.txt"
+  grep 'ResumedActivity' "gecko-evidence/$site-activity.txt" | grep -q 'app.anflix.mobile/.SportsGeckoActivity' || fail "$label is not the active ANFLIX activity"
+  grep -Fq "PAGE_START $domain" "gecko-evidence/$site.log" || fail "$label did not start its pinned page"
+  grep -q 'ANFLIXGecko.*ADFILTER_READY' "gecko-evidence/$site.log" || fail "$label ad extension did not load"
+  grep -q 'ANFLIXAdAudit.*ads=' "gecko-evidence/$site.log" || fail "$label ad script did not run"
+  coord=$(tap_label '✕') || fail "$label close button missing"
+  read -r x y <<< "$coord"
+  adb shell input tap "$x" "$y"
+  sleep 2
+done
+
+echo 'PASS: both sports tabs opened in ANFLIX and ran the ad filter.' | tee gecko-evidence/RESULT.txt
