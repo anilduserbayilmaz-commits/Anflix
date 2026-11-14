@@ -34,6 +34,8 @@ function sandbox(host='tur.sportplus.tv'){
   second.add(new Node('img','',{alt:'1win'}));
   const vave=body.add(new Node('div','Cryptocurrency Sports Betting · No KYC · Cashback up to 1 BTC',{className:'promo-banner'}));
   vave.add(new Node('img','',{alt:'Vave cryptocurrency casino',src:'https://cdn.example/vave-logo.png'}));
+  const starz=body.add(new Node('div','Sports Betting, Casino, Poker · Crypto Payments Accepted'));
+  starz.add(new Node('img'));
   const live=body.add(new Node('div','Thailand U23 Singapore U23 2:1'));
   const player=body.add(new Node('div','68 min match video',{className:'video-player'}));
   player.add(new Node('video'));
@@ -43,7 +45,7 @@ function sandbox(host='tur.sportplus.tv'){
     addEventListener(){},
     querySelectorAll(selector){
       if(selector==='div,li')return [second,vave,live,player];
-      return [promo,second,vave,live,player];
+      return [promo,second,vave,starz,live,player];
     }
   };
   class Observer{observe(){}}
@@ -53,13 +55,14 @@ function sandbox(host='tur.sportplus.tv'){
     console:{debug(){}}
   };
   vm.runInNewContext(script,context);
-  return {promo,second,vave,live,player};
+  return {promo,second,vave,starz,live,player};
 }
 test('SportPlus first-party Stake and 1win cards are hidden, video & match preserved',()=>{
-  const {promo,second,vave,live,player}=sandbox();
+  const {promo,second,vave,starz,live,player}=sandbox();
   assert.equal(promo.flags.display,'none');
   assert.equal(second.flags.display,'none');
   assert.equal(vave.flags.display,'none');
+  assert.equal(starz.flags.display,'none');
   assert.equal(player.flags.display,undefined);
   assert.equal(live.flags.display,undefined);
 });
