@@ -7,7 +7,7 @@
   const bad = [
     "1win.com", "1win.bet", "1xbet.com", "1xbet.co", "stake.com",
     "888starz.com", "888starz.bet", "melbet.com", "mostbet.com",
-    "parimatch.com", "linebet.com"
+    "parimatch.com", "linebet.com", "bizbet.com", "bizbet.bet", "vave.com"
   ];
   function matches(host) {
     const h = String(host || "").toLowerCase();
