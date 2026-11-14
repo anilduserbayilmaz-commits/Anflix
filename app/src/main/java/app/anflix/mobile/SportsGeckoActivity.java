@@ -194,7 +194,7 @@ public final class SportsGeckoActivity extends Activity {
       @Override public void onPlay(GeckoSession s, MediaSession media) {
         Log.i("ANFLIXMedia", "PLAYING");
         if (s != session) return;
-        status.setText("▶ Medya oynatılıyor · " + TITLES[index]);
+        // Gecko can report play while the player is still buffering.
       }
       @Override public void onPause(GeckoSession s, MediaSession media) {
         Log.i("ANFLIXMedia", "PAUSED");
