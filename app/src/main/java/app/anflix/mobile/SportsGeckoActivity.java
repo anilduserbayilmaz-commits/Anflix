@@ -19,6 +19,9 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import org.mozilla.geckoview.GeckoRuntime;
+import org.mozilla.geckoview.GeckoResult;
+import org.mozilla.geckoview.WebExtension;
+import org.json.JSONObject;
 import org.mozilla.geckoview.WebExtensionController;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoView;
@@ -215,6 +218,25 @@ public final class SportsGeckoActivity extends Activity {
     // it explicitly keeps ANFLIX's saved Reklam engelleme toggle truthful.
     runtime.getWebExtensionController().ensureBuiltIn(EXTENSION, EXT_ID).accept(
         extension -> {
+          // Local diagnostic counts only: no website URLs, cookies, or page
+          // content are transmitted off-device.
+          session.getWebExtensionController().setMessageDelegate(
+              extension, new WebExtension.MessageDelegate() {
+                @Override public GeckoResult<Object> onMessage(
+                    String nativeApp, Object message, WebExtension.MessageSender sender) {
+                  if (message instanceof JSONObject) {
+                    JSONObject data = (JSONObject)message;
+                    if ("ADSCAN".equals(data.optString("type"))) {
+                      Log.i("ANFLIXAdAudit",
+                          "ads=" + data.optInt("suspect") +
+                          " hidden=" + data.optInt("hidden") +
+                          " frames=" + data.optInt("frames") +
+                          " images=" + data.optInt("images"));
+                    }
+                  }
+                  return null;
+                }
+              }, "anflix");
           int source = WebExtensionController.EnableSource.USER;
           (enabled ? runtime.getWebExtensionController().enable(extension, source)
                    : runtime.getWebExtensionController().disable(extension, source))
