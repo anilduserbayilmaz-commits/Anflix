@@ -153,9 +153,10 @@ public final class FilmMakinesiActivity extends Activity {
     header.setBackgroundColor(0xff17151e);
     column.addView(header, new LinearLayout.LayoutParams(-1, dp(56)));
 
-    TextView branding = text("ANFLIX", 19, COLOR_ACCENT);
-    branding.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-    header.addView(branding, new LinearLayout.LayoutParams(dp(90), -1));
+    android.widget.ImageView anflixMark = new android.widget.ImageView(this);
+    anflixMark.setImageResource(R.drawable.anflix_icon_mark);
+    anflixMark.setContentDescription("ANFLIX");
+    header.addView(anflixMark, new LinearLayout.LayoutParams(dp(48), -1));
 
     title = text("Dizilla", 12, Color.WHITE);
     header.addView(title, new LinearLayout.LayoutParams(0, -1, 1f));
