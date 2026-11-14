@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+
+const script = readFileSync(new URL('./src/main/assets/anflix-sports-extension/cosmetic.js', import.meta.url), 'utf8');
+const manifest = JSON.parse(readFileSync(new URL('./src/main/assets/anflix-sports-extension/manifest.json', import.meta.url), 'utf8'));
+const requestFilter = readFileSync(new URL('./src/main/assets/anflix-sports-extension/background.js', import.meta.url), 'utf8');
+
+class Node {
+  constructor(tag, text='', attrs={}) {
+    this.tagName=tag.toUpperCase(); this.textContent=text; this.attrs=attrs;
+    this.className=attrs.className||''; this.id=attrs.id||'';
+    this.parentElement=null; this.children=[]; this.flags={};
+    this.style={setProperty:(key,value)=>{this.flags[key]=value}};
+  }
+  add(child){this.children.push(child);child.parentElement=this;return child}
+  matches(query){return query.split(',').some(part=>part.trim().toLowerCase().split(/[#.[ ]/)[0]===this.tagName.toLowerCase())}
+  querySelector(selector){
+    const media=/video,iframe,audio,canvas,object,embed,source/;
+    if(media.test(selector))return this.children.find(n=>['VIDEO','IFRAME','AUDIO','CANVAS','OBJECT','EMBED','SOURCE'].includes(n.tagName))||null;
+    if(selector==='img')return this.children.find(n=>n.tagName==='IMG')||null;
+    if(selector==='a[href]')return this.children.find(n=>n.tagName==='A'&&n.attrs.href)||null;
+    return null;
+  }
+  getAttribute(name){return this.attrs[name]||null}
+  setAttribute(name,value){this.attrs[name]=value}
+}
+function sandbox(host='tur.sportplus.tv'){
+  const body=new Node('body');
+  const promo=body.add(new Node('section','Stake · Sports betting · Casino bonus',{className:'sponsor-banner'}));
+  promo.add(new Node('img','',{alt:'Stake'}));
+  const second=body.add(new Node('div','1win Poker, Sports betting',{className:'floating-overlay'}));
+  second.add(new Node('img','',{alt:'1win'}));
+  const live=body.add(new Node('div','Thailand U23 Singapore U23 2:1'));
+  const player=body.add(new Node('div','68 min match video',{className:'video-player'}));
+  player.add(new Node('video'));
+  const document={
+    body,
+    readyState:'complete',
+    addEventListener(){},
+    querySelectorAll(selector){
+      if(selector==='div,li')return [second,live,player];
+      return [promo,second,live,player];
+    }
+  };
+  class Observer{observe(){}}
+  const window={};
+  const context={window,globalThis:window,location:{hostname:host,href:'https://'+host+'/football/'},
+    document,Element:Node,MutationObserver:Observer,URL,setTimeout(){},
+    console:{debug(){}}
+  };
+  vm.runInNewContext(script,context);
+  return {promo,second,live,player};
+}
+test('SportPlus first-party Stake and 1win cards are hidden, video & match preserved',()=>{
+  const {promo,second,live,player}=sandbox();
+  assert.equal(promo.flags.display,'none');
+  assert.equal(second.flags.display,'none');
+  assert.equal(player.flags.display,undefined);
+  assert.equal(live.flags.display,undefined);
+});
+test('Script never operates on non-sports origins',()=>{
+  const {promo,second}=sandbox('dizilla.la');
+  assert.equal(promo.flags.display,undefined);
+  assert.equal(second.flags.display,undefined);
+});
+test('Gecko extension executes early in frames and blocks narrowly-scoped ad requests',()=>{
+  assert.equal(manifest.content_scripts[0].run_at,'document_start');
+  assert.equal(manifest.content_scripts[0].all_frames,true);
+  assert.ok(manifest.permissions.includes('webRequestBlocking'));
+  assert.match(requestFilter,/details\.type === "main_frame"/);
+  assert.match(requestFilter,/media\.test\(details\.url\)/);
+  assert.match(requestFilter,/stake\.com/);
+  assert.match(requestFilter,/1xbet\.com/);
+});
