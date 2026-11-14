@@ -11,6 +11,12 @@ public final class AdBlockerSelfTest {
     check(AdBlocker.isKnownAdHost("AdNxs.Com"), "case insensitive");
     check(!AdBlocker.isKnownAdHost("evil-doubleclick.net"), "label boundary");
     check(!AdBlocker.isKnownAdHost("doubleclick.net.example.com"), "suffix spoof");
+    check(AdBlocker.isGamblingAdHost("cdn.stake.com"), "block Stake ad assets");
+    check(AdBlocker.isGamblingAdHost("1xbet.com"), "block 1xbet");
+    check(AdBlocker.isGamblingAdHost("promo.1win.com"), "block 1win");
+    check(!AdBlocker.isGamblingAdHost("sportplus.tv"), "do not block sports source");
+    check(!AdBlocker.isGamblingAdHost("notstake.com"), "respect gambling host boundaries");
+    check(!AdBlocker.isGamblingAdHost("video.cdn.example"), "preserve generic video CDN");
     check(!AdBlocker.isKnownAdHost("dizilla.la"), "keep Dizilla website");
     check(!AdBlocker.isKnownAdHost("filmmakinesi.to"), "keep FilmMakinesi website");
     check(!AdBlocker.isKnownAdHost("liveball.sx"), "keep LiveBall website");
