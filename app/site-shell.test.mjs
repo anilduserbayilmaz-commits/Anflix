@@ -68,3 +68,17 @@ test('Sports tab offers browser-powered fallback without redirecting arbitrary a
  assert.match(activity, /Uri\.parse\(START_URLS\[active\]\)/);
  assert.match(activity, /setMixedContentMode\(WebSettings\.MIXED_CONTENT_NEVER_ALLOW\)/);
 });
+
+test('Ad blocking is a user switchable local preference that leaves video streams running', () => {
+  assert.match(activity, /getSharedPreferences\("ANFLIX_PRIVACY", MODE_PRIVATE\)/);
+  assert.match(activity, /getBoolean\("adblock_enabled", true\)/);
+  assert.match(activity, /private volatile boolean adBlockEnabled = true/);
+  assert.match(activity, /this::toggleAdBlock/);
+  assert.match(activity, /putBoolean\("adblock_enabled", adBlockEnabled\)/);
+  assert.match(activity, /shouldInterceptRequest\(WebView view, WebResourceRequest req\)/);
+  assert.match(activity, /req\.isForMainFrame\(\)/);
+  assert.match(activity, /AdBlocker\.shouldBlock\(uri\.getHost\(\), uri\.getPath\(\), false\)/);
+  assert.match(activity, /new ByteArrayInputStream\(new byte\[0\]\)/);
+  assert.match(activity, /privacyBar\.setVisibility\(View\.GONE\)/);
+  assert.match(activity, /privacyBar\.setVisibility\(View\.VISIBLE\)/);
+});
