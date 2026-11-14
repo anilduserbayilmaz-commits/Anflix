@@ -88,6 +88,36 @@
       if(sent && typeof sent.catch==="function") sent.catch(()=>{});
     } catch (_) {}
   }
+  function floatingAd(element) {
+    // Some first-party ads are reinserted as a fixed bottom banner with a
+    // generic filename and no readable "1xbet" / "Stake" DOM text.
+    if (!(element instanceof Element) || isPlayer(element) || seen.has(element) ||
+        typeof getComputedStyle !== "function" ||
+        typeof element.getBoundingClientRect !== "function") return false;
+    let style, rect;
+    try {
+      style = getComputedStyle(element);
+      rect = element.getBoundingClientRect();
+    } catch (_) { return false; }
+    if (!style || !rect || !/^(fixed|sticky)$/.test(style.position)) return false;
+    const vw = Math.max(1, window.innerWidth || 0), vh = Math.max(1, window.innerHeight || 0);
+    if (rect.width < vw * 0.60 || rect.height < 35 || rect.height > 230 ||
+        rect.top < vh * 0.40 || rect.bottom < vh * 0.55) return false;
+    // Don't hide legitimate site navigation with text-only links. A dismissible
+    // image banner is the distinctive pattern in the user's SportPlus capture.
+    const img = element.querySelector("img");
+    const close = element.querySelector("button,[aria-label*=close i],[class*=close i],svg");
+    if (!img || !close) return false;
+    const name = String(element.className || "") + " " + String(element.id || "");
+    const text = String(element.textContent || "");
+    return /banner|ad|promo|floating|sticky|overlay|fixed|sponsor/i.test(name) ||
+        brand.test(text) || promo.test(text);
+  }
+  function removeFloatingAds() {
+    const nodes = document.querySelectorAll("div,section,aside");
+    for (let i = 0; i < nodes.length && i < 5000; i++)
+      if (floatingAd(nodes[i])) hide(nodes[i]);
+  }
   function scan() {
     if (!document.body) return;
     scanned=0;
@@ -102,6 +132,7 @@
       if (n.matches("img")) images++;
       if (isAd(n)) { candidates++; hide(chooseContainer(n)); }
     }
+    removeFloatingAds();
     report(candidates, images, document.querySelectorAll("iframe").length);
   }
   function schedule() {
