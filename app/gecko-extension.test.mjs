@@ -63,17 +63,24 @@ test('SportPlus first-party Stake and 1win cards are hidden, video & match prese
   assert.equal(player.flags.display,undefined);
   assert.equal(live.flags.display,undefined);
 });
-test('Script never operates on non-sports origins',()=>{
-  const {promo,second}=sandbox('dizilla.la');
+test('Script never operates on unrelated origins',()=>{
+  const {promo,second}=sandbox('unrelated.example');
   assert.equal(promo.flags.display,undefined);
   assert.equal(second.flags.display,undefined);
+});
+test('Dizi and film tabs run the same betting ad filter',()=>{
+  for (const host of ['dizilla.la', 'filmmakinesi.to']) {
+    const {promo,player}=sandbox(host);
+    assert.equal(promo.flags.display,'none');
+    assert.equal(player.flags.display,undefined);
+  }
 });
 test('Gecko extension executes early in frames and blocks narrowly-scoped ad requests',()=>{
   assert.equal(manifest.content_scripts[0].run_at,'document_start');
   assert.equal(manifest.content_scripts[0].all_frames,true);
   assert.ok(manifest.permissions.includes('webRequestBlocking'));
   assert.match(requestFilter,/details\.type === "main_frame"/);
-  assert.match(requestFilter,/media\.test\(details\.url\)/);
+  assert.match(requestFilter,/bizbet\.bet/);
   assert.match(requestFilter,/stake\.com/);
   assert.match(requestFilter,/1xbet\.com/);
 });
@@ -88,6 +95,10 @@ test('Gecko request blocker prevents off-site popunders and known ad hosts witho
   assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'sub_frame',url:'https://video.example.org/embed/'}))),{});
   assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'script',url:'https://ads.mgid.com/ad.js'}))),{cancel:true});
   assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'xmlhttprequest',url:'https://cdn.example.org/match.m3u8'}))),{});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'main_frame',url:'https://filmmakinesi.to/'}))),{});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'image',url:'https://cdn.bizbet.bet/banner.jpg'}))),{cancel:true});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'xmlhttprequest',url:'https://ads.mgid.com/feed.m3u8?token=x'}))),{});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'media',url:'https://ads.mgid.com/play?id=x'}))),{});
   assert.equal(manifest.content_scripts[0].matches[0],'<all_urls>');
   assert.match(script,/document\.referrer/);
 });

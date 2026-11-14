@@ -5,18 +5,19 @@
 (() => {
   "use strict";
   const origin = location.hostname.toLowerCase();
-  const sportsHost = /^(?:.*\.)?(?:sportplus\.tv|liveball\.sx)$/;
-  let sportsFrame = sportsHost.test(origin);
+  const siteHost = /^(?:.*\.)?(?:sportplus\.tv|liveball\.sx|dizilla\.la|filmmakinesi\.to)$/;
+  let sportsFrame = siteHost.test(origin);
   // The playable video may be embedded from a third-party origin. Keep the
   // conservative ad cleanup active in direct sports iframes too.
   try {
     if (!sportsFrame && document.referrer)
-      sportsFrame = sportsHost.test(new URL(document.referrer).hostname.toLowerCase());
+      sportsFrame = siteHost.test(new URL(document.referrer).hostname.toLowerCase());
   } catch (_) {}
   if (!sportsFrame) return;
   if (globalThis.__ANFLIX_SPORTS_FILTER__) return;
   globalThis.__ANFLIX_SPORTS_FILTER__ = true;
-  const brand = /(?:^|\W)(?:1xbet|1win|stake|888starz|melbet|mostbet|parimatch|bizbet|vave|pinup|betwinner|bet365)(?:\W|$)/i;
+  const sportsPage = /(?:^|\.)(?:sportplus\.tv|liveball\.sx)$/.test(origin);
+  const brand = /(?:^|\W)(?:1xbet|1win|stake|(?:888)?starz|melbet|mostbet|parimatch|bizbet|vave|pinup|betwinner|bet365)(?:\W|$)/i;
   const promo = /betting|casino|gambling|poker|bonus|sportsbook|bahis|yüksek oran|sports betting|kazan|ücretsiz bahis|bet slip/i;
   const adDomain = /^(?:.+\.)?(?:stake\.com|1win\.com|1win\.bet|1xbet\.com|888starz\.com|bizbet\.[a-z]+|vave\.[a-z]+)$/i;
   const seen = new WeakSet();
@@ -63,7 +64,7 @@
     // picture promos; keep match cards and any player-containing container.
     if (classified && /banner|advert|sponsor|promo/i.test(String(n.className || "") + " " + String(n.id || ""))
         && n.querySelector("img") && link && link.getAttribute("target") === "_blank") return true;
-    return (brand.test(t) || brand.test(img)) &&
+    return (brand.test(t) || brand.test(img) || brand.test(target || "")) &&
       (classified || promo.test(t) || /logo|icon|banner|promotion/i.test(img) ||
        !!n.querySelector("img") || n.matches("img"));
   }
@@ -114,18 +115,18 @@
     } catch (_) { return false; }
     if (!style || !rect || !/^(fixed|sticky)$/.test(style.position)) return false;
     const vw = Math.max(1, window.innerWidth || 0), vh = Math.max(1, window.innerHeight || 0);
-    if (rect.width < vw * 0.60 || rect.height < 35 || rect.height > 230 ||
-        rect.top < vh * 0.40 || rect.bottom < vh * 0.55) return false;
-    // Don't hide legitimate site navigation with text-only links. A dismissible
-    // image banner is the distinctive pattern in the user's SportPlus capture.
-    const img = element.querySelector("img");
-    const close = element.querySelector("button,[aria-label*=close i],[class*=close i],svg");
-    if (!img || !close) return false;
-    const name = String(element.className || "") + " " + String(element.id || "");
+    if (!sportsPage || rect.width < vw * 0.60 || rect.height < 35) return false;
+    const close = element.querySelector("button,[aria-label*=close i],[class*=close i]");
+    if (!close) return false;
+    const artwork = element.querySelector("img,picture,[style*=background i]");
     const text = String(element.textContent || "");
-    // A wide, dismissible, fixed picture placed over the bottom of the sports
-    // page is an overlay ad even when its bitmap has no alt text or branding.
-    return true;
+    const identity = String(element.className || "") + " " + String(element.id || "");
+    const markedAd = brand.test(text) || promo.test(text) ||
+      /banner|advert|sponsor|promo|betting/i.test(identity);
+    const bottomBanner = rect.height <= 230 && rect.bottom >= vh * 0.85 && artwork;
+    const fullOverlay = rect.height >= vh * 0.60 && artwork &&
+      (markedAd || rect.width >= vw * 0.85);
+    return Boolean(bottomBanner || fullOverlay);
   }
   function removeFloatingAds() {
     const nodes = document.querySelectorAll("div,section,aside");
@@ -155,9 +156,10 @@
     setTimeout(() => { queued=false; scan(); }, 260);
   }
   const observer=new MutationObserver(records=>{
-    if(records.some(r=>r.type==="childList" || r.type==="characterData")) schedule();
+    if(records.some(r=>r.type!=="attributes" || r.attributeName!=="style" || !seen.has(r.target))) schedule();
   });
-  observer.observe(document,{subtree:true,childList:true,characterData:true});
+  observer.observe(document,{subtree:true,childList:true,characterData:true,attributes:true,
+    attributeFilter:["class","style","src","href","alt"]});
   document.addEventListener("DOMContentLoaded",scan,{once:true});
   document.addEventListener("click", event => {
     const target = event.target;
