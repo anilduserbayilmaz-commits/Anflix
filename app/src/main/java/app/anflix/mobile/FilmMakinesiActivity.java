@@ -186,13 +186,14 @@ public final class FilmMakinesiActivity extends Activity {
     sportBrowserRow.setGravity(Gravity.CENTER_VERTICAL);
     sportBrowserRow.setPadding(dp(10), dp(2), dp(10), dp(2));
     sportBrowserRow.setBackgroundColor(0xff201c27);
-    compatibilityToggle = button("", this::toggleSportCompatibility);
-    compatibilityToggle.setTextSize(12);
-    sportBrowserRow.addView(compatibilityToggle, new LinearLayout.LayoutParams(0, dp(40), 1f));
-    Button browserFallback = button("↗ Tarayıcı", this::openSportsInBrowser);
+    // A genuinely different engine, bundled *inside* ANFLIX. It is not a
+    // Chrome Custom Tab and does not remove the application's native chrome.
+    Button geckoPlayer = button("🦊 Dahili futbol oynatıcı", this::openGeckoSports);
+    geckoPlayer.setTextSize(12);
+    sportBrowserRow.addView(geckoPlayer, new LinearLayout.LayoutParams(0, dp(40), 1f));
+    Button browserFallback = button("↗ Chrome", this::openSportsInBrowser);
     browserFallback.setTextSize(12);
-    sportBrowserRow.addView(browserFallback, new LinearLayout.LayoutParams(dp(115), dp(40)));
-    updateCompatibilityButton();
+    sportBrowserRow.addView(browserFallback, new LinearLayout.LayoutParams(dp(112), dp(40)));
     sportBrowserRow.setVisibility(View.GONE);
     column.addView(sportBrowserRow, new LinearLayout.LayoutParams(-1, dp(48)));
 
@@ -441,6 +442,19 @@ public final class FilmMakinesiActivity extends Activity {
     if (problem == null || problem.getUrl() == null) return false;
     String failed = problem.getUrl();
     return failed.equals(view.getUrl()) || failed.equals(view.getOriginalUrl());
+  }
+
+  private void openGeckoSports() {
+    if (active < LIVEBALL || active >= sites.length) return;
+    Intent intent = new Intent(this, SportsGeckoActivity.class);
+    intent.putExtra(SportsGeckoActivity.EXTRA_SITE,
+        active == LIVEBALL ? "liveball" : "sportplus");
+    WebView page = sites[active];
+    String current = page == null ? null : page.getUrl();
+    // The receiving activity validates the hostname and HTTPS scheme again.
+    intent.putExtra(SportsGeckoActivity.EXTRA_URL, current);
+    Log.i("ANFLIXGecko", "LAUNCH " + (active == LIVEBALL ? "liveball" : "sportplus"));
+    startActivity(intent);
   }
 
   private void openSportsInBrowser() {
