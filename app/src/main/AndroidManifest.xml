@@ -8,6 +8,9 @@
     <activity android:name=".MainActivity" android:exported="true"
         android:configChanges="orientation|screenSize|keyboardHidden" />
     <activity android:name=".NativePlayerActivity" android:exported="false" android:screenOrientation="sensor" />
+    <activity android:name=".SportsGeckoActivity" android:exported="false"
+        android:windowSoftInputMode="stateUnspecified|adjustResize"
+        android:configChanges="orientation|screenSize|keyboardHidden" />
     <activity android:name=".FilmMakinesiActivity" android:exported="true"
         android:configChanges="orientation|screenSize|keyboardHidden">
       <intent-filter>
