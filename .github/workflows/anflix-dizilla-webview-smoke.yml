@@ -4,13 +4,14 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/anflix-dizilla-webview-smoke.yml'
+      - '.github/scripts/anflix-dizilla-webview-smoke.sh'
   workflow_run:
     workflows: [ "Build ANFLIX Android APK" ]
     types: [ completed ]
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: "Successful ANFLIX v1.3.3 RC12 Android build run ID"
+        description: "Successful ANFLIX v1.3.5 RC14 Android build run ID"
         required: true
         type: string
 permissions:
@@ -23,7 +24,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Download signed RC12 APK from successful build
+      - name: Download signed RC14 APK from successful build
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.source_run_id || github.event.workflow_run.id }}
@@ -44,7 +45,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Prove in-app Dizilla navigation and return
+      - name: Prove four tabs and sport browser playback fallback
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
