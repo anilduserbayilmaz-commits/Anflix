@@ -1,6 +1,7 @@
 package app.anflix.mobile;
 
 import android.app.Activity;
+import java.io.ByteArrayInputStream;
 import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.browser.customtabs.CustomTabColorSchemeParams;
 import android.widget.Toast;
@@ -54,6 +55,8 @@ public final class FilmMakinesiActivity extends Activity {
   private LinearLayout header;
   private LinearLayout footer;
   private LinearLayout sportBrowserRow;
+  private Button adblockToggle;
+  private volatile boolean adBlockEnabled = true;
   private ProgressBar loading;
   private TextView title;
   private TextView error;
@@ -98,6 +101,8 @@ public final class FilmMakinesiActivity extends Activity {
 
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
+    adBlockEnabled = getSharedPreferences("ANFLIX_PRIVACY", MODE_PRIVATE)
+        .getBoolean("adblock_enabled", true);
     getWindow().setStatusBarColor(COLOR_BG);
     getWindow().setNavigationBarColor(Color.BLACK);
     if (Build.VERSION.SDK_INT >= 30) {
@@ -139,6 +144,18 @@ public final class FilmMakinesiActivity extends Activity {
     header.addView(button("‹ Geri", this::back), new LinearLayout.LayoutParams(dp(67), dp(45)));
     header.addView(button("↻", this::reload), new LinearLayout.LayoutParams(dp(44), dp(45)));
     header.addView(button("✕", this::finish), new LinearLayout.LayoutParams(dp(42), dp(45)));
+
+    LinearLayout privacyBar = new LinearLayout(this);
+    privacyBar.setGravity(Gravity.CENTER_VERTICAL);
+    privacyBar.setBackgroundColor(0xff201c27);
+    privacyBar.setPadding(dp(9), dp(1), dp(9), dp(1));
+    adblockToggle = button("", this::toggleAdBlock);
+    adblockToggle.setTextSize(12);
+    privacyBar.addView(adblockToggle, new LinearLayout.LayoutParams(0, dp(35), 1f));
+    TextView privacyHint = text("Video korunur · reklam filtreleme", 10, 0xffaaa5b3);
+    privacyBar.addView(privacyHint, new LinearLayout.LayoutParams(0, dp(35), 1f));
+    column.addView(privacyBar, new LinearLayout.LayoutParams(-1, dp(40)));
+    updateAdBlockButton();
 
     loading = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
     loading.setMax(100);
@@ -221,9 +238,24 @@ public final class FilmMakinesiActivity extends Activity {
     CookieManager.getInstance().setAcceptThirdPartyCookies(site, true);
 
     site.setWebViewClient(new WebViewClient() {
+      @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+        // This method runs on a WebView I/O thread. Only read immutable data and
+        // the volatile toggle; do not touch View state from here.
+        if (!adBlockEnabled || req == null || req.isForMainFrame()) return null;
+        Uri uri = req.getUrl();
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())) return null;
+        if (!AdBlocker.shouldBlock(uri.getHost(), uri.getPath(), false)) return null;
+        Log.d("ANFLIXAdBlock", "BLOCKED " + uri.getHost());
+        return new WebResourceResponse("text/plain", "UTF-8",
+            new ByteArrayInputStream(new byte[0]));
+      }
       @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
         Uri url = req.getUrl();
-        if (url != null && "https".equalsIgnoreCase(url.getScheme())) return false;
+        if (url != null && "https".equalsIgnoreCase(url.getScheme())) {
+          // Stop navigation to known advertising domains, not regular websites.
+          if (adBlockEnabled && AdBlocker.isKnownAdHost(url.getHost())) return true;
+          return false;
+        }
         if (req.isForMainFrame() && active == index) showError("Bu bağlantı açılamıyor.");
         return true;
       }
@@ -408,6 +440,26 @@ public final class FilmMakinesiActivity extends Activity {
     error.setText(message);
     error.bringToFront();
     error.setVisibility(View.VISIBLE);
+  }
+
+  private void updateAdBlockButton() {
+    if (adblockToggle == null) return;
+    adblockToggle.setText(adBlockEnabled ? "🛡 Reklam engelleme: AÇIK" : "🛡 Reklam engelleme: KAPALI");
+    adblockToggle.setBackgroundTintList(
+        ColorStateList.valueOf(adBlockEnabled ? 0xff1e6251 : 0xff4b414d));
+  }
+
+  private void toggleAdBlock() {
+    adBlockEnabled = !adBlockEnabled;
+    getSharedPreferences("ANFLIX_PRIVACY", MODE_PRIVATE).edit()
+        .putBoolean("adblock_enabled", adBlockEnabled).apply();
+    updateAdBlockButton();
+    Log.i("ANFLIXAdBlock", adBlockEnabled ? "ENABLED" : "DISABLED");
+    // Existing video is not interrupted. A future reload picks up the toggle
+    // for already loaded ad elements; new network requests use it immediately.
+    Toast.makeText(this, adBlockEnabled
+        ? "Reklam filtresi açık · sorun olursa kapat."
+        : "Reklam filtresi kapalı.", Toast.LENGTH_SHORT).show();
   }
 
   private void reload() {
