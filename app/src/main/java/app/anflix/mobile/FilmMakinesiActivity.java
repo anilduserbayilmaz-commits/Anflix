@@ -1,6 +1,9 @@
 package app.anflix.mobile;
 
 import android.app.Activity;
+import androidx.browser.customtabs.CustomTabsIntent;
+import androidx.browser.customtabs.CustomTabColorSchemeParams;
+import android.widget.Toast;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
@@ -50,6 +53,7 @@ public final class FilmMakinesiActivity extends Activity {
   private FrameLayout pages;
   private LinearLayout header;
   private LinearLayout footer;
+  private LinearLayout sportBrowserRow;
   private ProgressBar loading;
   private TextView title;
   private TextView error;
@@ -141,6 +145,20 @@ public final class FilmMakinesiActivity extends Activity {
     loading.setProgressTintList(ColorStateList.valueOf(COLOR_ACCENT));
     column.addView(loading, new LinearLayout.LayoutParams(-1, dp(3)));
 
+    // If a site uses unsupported WebView video APIs, offer a true browser engine
+    // without changing or weakening HTTPS verification. Returning preserves ANFLIX tabs.
+    sportBrowserRow = new LinearLayout(this);
+    sportBrowserRow.setGravity(Gravity.CENTER_VERTICAL);
+    sportBrowserRow.setPadding(dp(10), dp(2), dp(10), dp(2));
+    sportBrowserRow.setBackgroundColor(0xff201c27);
+    TextView help = text("Video açılmıyor mu?", 12, 0xffcec6d0);
+    sportBrowserRow.addView(help, new LinearLayout.LayoutParams(0, dp(40), 1f));
+    Button browserFallback = button("🌐 Tarayıcı oynatıcısı", this::openSportsInBrowser);
+    browserFallback.setTextSize(12);
+    sportBrowserRow.addView(browserFallback, new LinearLayout.LayoutParams(dp(185), dp(40)));
+    sportBrowserRow.setVisibility(View.GONE);
+    column.addView(sportBrowserRow, new LinearLayout.LayoutParams(-1, dp(48)));
+
     pages = new FrameLayout(this);
     pages.setBackgroundColor(0xff0a0b0f);
     column.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -227,8 +245,18 @@ public final class FilmMakinesiActivity extends Activity {
           showError(TITLES[index] + " HTTP " + response.getStatusCode() + " yanıtı verdi. Site erişimi engellenmiş olabilir.");
       }
       @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError problem) {
+        // SSL callbacks also fire for third-party ads, images and iframe resources.
+        // ALWAYS cancel the failing request; never allow an invalid certificate.
         handler.cancel();
-        if (active == index) showError("Güvenli bağlantı doğrulanamadı.");
+        String failedUrl = problem.getUrl();
+        Uri failedUri = failedUrl == null ? null : Uri.parse(failedUrl);
+        Log.w(TAGS[index], "SSL_BLOCKED host=" +
+            (failedUri == null ? "unknown" : String.valueOf(failedUri.getHost())) +
+            " code=" + problem.getPrimaryError());
+        // A broken subresource must never cover a *working* video with a
+        // misleading full-width error message.
+        if (active == index && isMainDocumentSslFailure(view, problem))
+          showError("Bu sayfanın güvenli bağlantısı doğrulanamadı.");
       }
     });
 
@@ -251,6 +279,7 @@ public final class FilmMakinesiActivity extends Activity {
         fullscreenCallback = callback;
         header.setVisibility(View.GONE);
         footer.setVisibility(View.GONE);
+        sportBrowserRow.setVisibility(View.GONE);
         pages.setVisibility(View.GONE);
         loading.setVisibility(View.GONE);
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
@@ -329,11 +358,50 @@ public final class FilmMakinesiActivity extends Activity {
     loading.setVisibility(page.getProgress() >= 100 ? View.GONE : View.VISIBLE);
     loading.setProgress(page.getProgress());
     title.setText(TITLES[index]);
+    sportBrowserRow.setVisibility(index >= LIVEBALL ? View.VISIBLE : View.GONE);
     for (int i = 0; i < tabButtons.length; i++) {
       tabButtons[i].setTextColor(i == index ? Color.WHITE : 0xffa4a2ae);
       tabButtons[i].setBackgroundTintList(ColorStateList.valueOf(i == index ? COLOR_ACCENT : 0xff28242f));
     }
     Log.i("ANFLIXTabs", "ACTIVE " + TITLES[index]);
+  }
+
+  /** Only an SSL error for the top-level document gets the blocking ANFLIX error UI. */
+  private static boolean isMainDocumentSslFailure(WebView view, SslError problem) {
+    if (problem == null || problem.getUrl() == null) return false;
+    String failed = problem.getUrl();
+    return failed.equals(view.getUrl()) || failed.equals(view.getOriginalUrl());
+  }
+
+  private void openSportsInBrowser() {
+    if (active != LIVEBALL && active != SPORTPLUS) return;
+    String candidate = sites[active] != null ? sites[active].getUrl() : null;
+    Uri uri = null;
+    try {
+      if (candidate != null) uri = Uri.parse(candidate);
+    } catch (Exception ignored) { }
+    // Never turn an arbitrary ad redirect or injected intent into a browser action.
+    String host = uri == null ? null : uri.getHost();
+    boolean allowedHost = host != null && (
+        (active == LIVEBALL && (host.equalsIgnoreCase("liveball.sx") || host.toLowerCase(java.util.Locale.ROOT).endsWith(".liveball.sx"))) ||
+        (active == SPORTPLUS && (host.equalsIgnoreCase("sportplus.tv") || host.toLowerCase(java.util.Locale.ROOT).endsWith(".sportplus.tv"))));
+    if (!allowedHost || !"https".equalsIgnoreCase(uri.getScheme())) uri = Uri.parse(START_URLS[active]);
+    try {
+      CustomTabColorSchemeParams colors = new CustomTabColorSchemeParams.Builder()
+          .setToolbarColor(0xff17151e)
+          .setNavigationBarColor(0xff101018)
+          .build();
+      CustomTabsIntent tab = new CustomTabsIntent.Builder()
+          .setDefaultColorSchemeParams(colors)
+          .setColorScheme(CustomTabsIntent.COLOR_SCHEME_DARK)
+          .setShowTitle(true)
+          .build();
+      Log.i("ANFLIXBrowser", "CUSTOM_TAB " + uri.getHost());
+      tab.launchUrl(this, uri);
+    } catch (Exception e) {
+      Toast.makeText(this, "Tarayıcı görünümü başlatılamadı.", Toast.LENGTH_SHORT).show();
+      Log.e("ANFLIXBrowser", "CUSTOM_TAB_UNAVAILABLE", e);
+    }
   }
 
   private void showError(String message) {
@@ -356,6 +424,7 @@ public final class FilmMakinesiActivity extends Activity {
     if (callback != null) callback.onCustomViewHidden();
     header.setVisibility(View.VISIBLE);
     footer.setVisibility(View.VISIBLE);
+    sportBrowserRow.setVisibility(active >= LIVEBALL ? View.VISIBLE : View.GONE);
     pages.setVisibility(View.VISIBLE);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
