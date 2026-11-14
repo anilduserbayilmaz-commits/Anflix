@@ -19,9 +19,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import org.mozilla.geckoview.GeckoRuntime;
+import org.mozilla.geckoview.AllowOrDeny;
 import org.mozilla.geckoview.GeckoResult;
-import org.mozilla.geckoview.WebExtension;
-import org.json.JSONObject;
 import org.mozilla.geckoview.WebExtensionController;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.MediaSession;
@@ -32,15 +31,15 @@ import org.mozilla.geckoview.GeckoView;
  *
  * Runs as an opt-in alternative to Android WebView for websites whose player
  * does not initialize in WebView. Real playback is site/codec/region dependent.
- * An app-bundled WebExtension removes known gambling ads and first-party cards.
+ * The official uBlock Origin extension handles filtering in the embedded browser.
  */
 public final class SportsGeckoActivity extends Activity {
   public static final String EXTRA_SITE = "site";
   public static final String EXTRA_URL = "url";
   private static final String LIVE = "https://liveball.sx/league/tr-superleague";
   private static final String SPORT = "https://tur.sportplus.tv/football/";
-  private static final String EXTENSION = "resource://android/assets/anflix-sports-extension/";
-  private static final String EXT_ID = "anflix-sports@anflix.local";
+  private static final String EXTENSION = "resource://android/assets/ublock-origin/";
+  private static final String EXT_ID = "uBlock0@raymondhill.net";
   private static final int BG = 0xff101018;
   private static final int ACCENT = 0xffed334a;
 
@@ -56,7 +55,6 @@ public final class SportsGeckoActivity extends Activity {
   private String url = SPORT;
   private boolean hasHistory;
   private boolean fullscreen;
-  private int detectedAdElements;
 
   public static boolean isAllowedUrl(String site, String value) {
     if (value == null) return false;
@@ -202,6 +200,13 @@ public final class SportsGeckoActivity extends Activity {
         }
       });
       session.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
+        @Override public GeckoResult<AllowOrDeny> onLoadRequest(GeckoSession s, LoadRequest request) {
+          if (request.target == TARGET_WINDOW_NEW || !isAllowedUrl(currentSite, request.uri)) {
+            return GeckoResult.fromValue(AllowOrDeny.DENY);
+          }
+          return GeckoResult.fromValue(AllowOrDeny.ALLOW);
+        }
+
         @Override public void onCanGoBack(GeckoSession s, boolean available) {
           hasHistory = available;
         }
@@ -214,8 +219,7 @@ public final class SportsGeckoActivity extends Activity {
         }
         @Override public void onPageStop(GeckoSession s, boolean success) {
           status.setText(success
-              ? ("🦊 " + currentSite + (detectedAdElements > 0
-                  ? " · " + detectedAdElements + " reklam öğesi gizlendi" : " · ANFLIX"))
+              ? ("🦊 " + currentSite + " · ANFLIX")
               : "🦊 Sayfa erişim sorunu");
           progress.setVisibility(View.GONE);
           Log.i("ANFLIXGecko", "PAGE_STOP success=" + success);
@@ -235,57 +239,47 @@ public final class SportsGeckoActivity extends Activity {
   private void installFilterAndOpen() {
     boolean enabled = getSharedPreferences("ANFLIX_PRIVACY", MODE_PRIVATE)
         .getBoolean("adblock_enabled", true);
-    // Built-in addon persists across GeckoRuntime sessions. Enabling/disabling
-    // it explicitly keeps ANFLIX's saved Reklam engelleme toggle truthful.
-    runtime.getWebExtensionController().ensureBuiltIn(EXTENSION, EXT_ID).accept(
-        extension -> {
-          // Local diagnostic counts only: no website URLs, cookies, or page
-          // content are transmitted off-device.
-          session.getWebExtensionController().setMessageDelegate(
-              extension, new WebExtension.MessageDelegate() {
-                @Override public GeckoResult<Object> onMessage(
-                    String nativeApp, Object message, WebExtension.MessageSender sender) {
-                  if (message instanceof JSONObject) {
-                    JSONObject data = (JSONObject)message;
-                    if ("ADSCAN".equals(data.optString("type"))) {
-                      int hidden = data.optInt("hidden");
-                      detectedAdElements = Math.max(detectedAdElements, hidden);
-                      if (detectedAdElements > 0)
-                        status.setText("🦊 " + currentSite + " · "
-                            + detectedAdElements + " reklam öğesi gizlendi");
-                      Log.i("ANFLIXAdAudit",
-                          "ads=" + data.optInt("suspect") +
-                          " hidden=" + hidden +
-                          " frames=" + data.optInt("frames") +
-                          " images=" + data.optInt("images"));
-                    }
-                  }
-                  return null;
-                }
-              }, "anflix");
-          int source = WebExtensionController.EnableSource.USER;
-          (enabled ? runtime.getWebExtensionController().enable(extension, source)
-                   : runtime.getWebExtensionController().disable(extension, source))
-              .accept(updated -> {
-                Log.i("ANFLIXGecko", enabled ? "ADFILTER_READY " + EXT_ID : "ADFILTER_DISABLED");
-                session.loadUri(url);
-              }, error -> {
-                Log.e("ANFLIXGecko", "ADFILTER_TOGGLE_FAILED", error);
-                status.setText("🦊 Reklam filtresi durumu belirsiz");
-                session.loadUri(url);
-              });
-        },
-        error -> {
-          Log.e("ANFLIXGecko", "ADFILTER_FAILED", error);
-          status.setText("🦊 Reklam filtresi yüklenemedi");
-          session.loadUri(url);
-        });
+    GeckoSession target = session;
+    WebExtensionController controller = runtime.getWebExtensionController();
+    controller.list().accept(extensions -> {
+      if (session != target) return;
+      for (org.mozilla.geckoview.WebExtension extension : extensions) {
+        if ("anflix-sports@anflix.local".equals(extension.id)) {
+          controller.uninstall(extension).accept(
+              ignored -> installUBlock(controller, target, enabled),
+              error -> openAfterFilterError(target, error));
+          return;
+        }
+      }
+      installUBlock(controller, target, enabled);
+    }, error -> openAfterFilterError(target, error));
+  }
+
+  private void installUBlock(WebExtensionController controller, GeckoSession target, boolean enabled) {
+    if (session != target) return;
+    controller.ensureBuiltIn(EXTENSION, EXT_ID).accept(extension -> {
+      if (session != target) return;
+      int source = WebExtensionController.EnableSource.USER;
+      (enabled ? controller.enable(extension, source) : controller.disable(extension, source))
+          .accept(updated -> {
+            if (session != target) return;
+            Log.i("ANFLIXGecko", enabled ? "UBLOCK_READY " + EXT_ID : "UBLOCK_DISABLED");
+            target.loadUri(url);
+          }, error -> openAfterFilterError(target, error));
+    }, error -> openAfterFilterError(target, error));
+  }
+
+  private void openAfterFilterError(GeckoSession target, Throwable error) {
+    if (session != target) return;
+    Log.e("ANFLIXGecko", "UBLOCK_FAILED", error);
+    android.widget.Toast.makeText(this, "uBlock Origin başlatılamadı.",
+        android.widget.Toast.LENGTH_LONG).show();
+    target.loadUri(url);
   }
 
   private void loadSite(String next) {
     if (session == null) return;
     currentSite = next;
-    detectedAdElements = 0;
     url = "liveball".equals(next) ? LIVE : SPORT;
     session.loadUri(url);
     Log.i("ANFLIXGecko", "SITE " + currentSite);

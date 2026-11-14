@@ -7,8 +7,8 @@ android {
         applicationId 'app.anflix.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 37
-        versionName '1.4.0-rc18'
+        versionCode 41
+        versionName '1.4.0-rc18-ublock2'
     }
     // Large native GeckoView libraries: package one CPU architecture per APK.
     // Pixel 9 uses arm64-v8a; GitHub Android emulator uses x86_64.
@@ -26,6 +26,10 @@ android {
         jniLibs {
             useLegacyPackaging true
         }
+    }
+    androidResources {
+        // AAPT normally ignores underscore-prefixed directories, including WebExtension locales.
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
     buildFeatures { buildConfig true }
     compileOptions {
