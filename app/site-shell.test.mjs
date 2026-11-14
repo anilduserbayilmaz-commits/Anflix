@@ -5,7 +5,7 @@ const activity = readFileSync(new URL('./src/main/java/app/anflix/mobile/FilmMak
 const manifest = readFileSync(new URL('./src/main/AndroidManifest.xml', import.meta.url),'utf8');
 
 test('ANFLIX launcher is the four-tab website shell instead of the unused catalog', () => {
-  assert.match(manifest, /<activity android:name="\.FilmMakinesiActivity" android:exported="true"[\s\S]*?android\.intent\.action\.MAIN/);
+  assert.match(manifest, /<activity android:name="\.SportsGeckoActivity" android:exported="true"[\s\S]*?android\.intent\.action\.MAIN/);
   assert.match(manifest, /<activity android:name="\.MainActivity"[^>]*\/>/);
   assert.equal((manifest.match(/android\.intent\.action\.MAIN/g) || []).length, 1);
 });
@@ -106,7 +106,10 @@ test('Alternative sports player uses embedded GeckoView, not a Chrome Custom Tab
  assert.match(file,/new GeckoView\(this\)/);
  assert.match(file,/gecko\.setSession\(session\)/);
  assert.match(file,/ensureBuiltIn\(EXTENSION, EXT_ID\)/);
- assert.match(file,/session\.loadUri\(url\)/);
+ assert.match(file,/session\.loadUri\(HOMES\[index\]\)/);
+ assert.match(file,/\{"dizilla", "film", "liveball", "sportplus"\}/);
+ assert.match(file,/sessions\[index\] = createSession\(index\)/);
+ assert.match(file,/onLoadRequest[\s\S]*?isAllowedUrl\(KEYS\[index\], request\.uri\)/);
  assert.match(file,/isAllowedUrl/);
  assert.match(manifest,/\.SportsGeckoActivity/);
  assert.equal(ext.browser_specific_settings.gecko.id,'anflix-sports@anflix.local');
