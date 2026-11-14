@@ -108,9 +108,11 @@ internal sealed class FilmMakinesiWindow : Form
     private static readonly string[] Home =
     {
         "https://dizilla.la/",
-        "https://filmmakinesi.to/"
+        "https://filmmakinesi.to/",
+        "https://liveball.sx/league/tr-superleague",
+        "https://tur.sportplus.tv/football/"
     };
-    private static readonly string[] Titles = { "Dizilla", "FilmMakinesi" };
+    private static readonly string[] Titles = { "Dizilla", "FilmMakinesi", "LiveBall Süper Lig", "SportPlus Futbol" };
     private const string FilmMovies = "https://filmmakinesi.to/filmler-1/";
     private const string FilmSeries = "https://filmmakinesi.to/yabanci-dizi-izle-1/";
 
@@ -119,7 +121,7 @@ internal sealed class FilmMakinesiWindow : Form
         Dock = DockStyle.Fill,
         Font = new Font("Segoe UI", 12, FontStyle.Bold)
     };
-    private readonly WebView2[] views = { new() { Dock = DockStyle.Fill }, new() { Dock = DockStyle.Fill } };
+    private readonly WebView2[] views = { new() { Dock = DockStyle.Fill }, new() { Dock = DockStyle.Fill }, new() { Dock = DockStyle.Fill }, new() { Dock = DockStyle.Fill } };
     private readonly FlowLayoutPanel header = new()
     {
         Dock = DockStyle.Top,
@@ -134,11 +136,11 @@ internal sealed class FilmMakinesiWindow : Form
 
     public FilmMakinesiWindow(string section = "home", string siteKey = "dizilla")
     {
-        var preferred = siteKey == "film" ? 1 : 0;
+        var preferred = siteKey == "film" ? 1 : siteKey == "liveball" ? 2 : siteKey == "sportplus" ? 3 : 0;
         if (preferred == 1)
             initial[1] = section == "series" ? FilmSeries : section == "movies" ? FilmMovies : Home[1];
 
-        Text = "ANFLIX · Dizilla / FilmMakinesi";
+        Text = "ANFLIX · Dizilla / FilmMakinesi / LiveBall / SportPlus";
         MinimumSize = new Size(600, 420);
         Size = new Size(1240, 820);
         BackColor = Color.FromArgb(12, 11, 17);
