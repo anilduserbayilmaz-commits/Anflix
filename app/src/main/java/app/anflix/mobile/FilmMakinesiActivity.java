@@ -31,18 +31,20 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 /**
- * Two persistent ANFLIX website tabs. Each site owns a distinct WebView and
+ * Four persistent ANFLIX website tabs. Each site owns a distinct WebView and
  * history, while ANFLIX's header, back/exit actions, and tab strip remain visible.
  * The website never receives ANFLIX_NATIVE or any JavaScript bridge.
  */
 public final class FilmMakinesiActivity extends Activity {
-  private static final String[] TITLES = {"Dizilla", "FilmMakinesi"};
-  private static final String[] START_URLS = {"https://dizilla.la/", "https://filmmakinesi.to/"};
-  private static final String[] TAGS = {"ANFLIXDizillaWeb", "ANFLIXFilmWeb"};
+  private static final String[] TITLES = {"Dizilla", "FilmMakinesi", "LiveBall Süper Lig", "SportPlus Futbol"};
+  private static final String[] START_URLS = {"https://dizilla.la/", "https://filmmakinesi.to/", "https://liveball.sx/league/tr-superleague", "https://tur.sportplus.tv/football/"};
+  private static final String[] TAGS = {"ANFLIXDizillaWeb", "ANFLIXFilmWeb", "ANFLIXLiveBallWeb", "ANFLIXSportPlusWeb"};
   private static final int COLOR_ACCENT = 0xffed334a;
   private static final int COLOR_BG = 0xff101018;
   private static final int DIZILLA = 0;
   private static final int FILM = 1;
+  private static final int LIVEBALL = 2;
+  private static final int SPORTPLUS = 3;
 
   private FrameLayout root;
   private FrameLayout pages;
@@ -51,8 +53,8 @@ public final class FilmMakinesiActivity extends Activity {
   private ProgressBar loading;
   private TextView title;
   private TextView error;
-  private final WebView[] sites = new WebView[2];
-  private final Button[] tabButtons = new Button[2];
+  private final WebView[] sites = new WebView[TITLES.length];
+  private final Button[] tabButtons = new Button[TITLES.length];
   private int active = -1;
   private View fullscreen;
   private WebChromeClient.CustomViewCallback fullscreenCallback;
@@ -151,19 +153,25 @@ public final class FilmMakinesiActivity extends Activity {
     footer.setBackgroundColor(0xff17151e);
     column.addView(footer, new LinearLayout.LayoutParams(-1, dp(62)));
 
-    tabButtons[DIZILLA] = button("▶ Dizilla", () -> showTab(DIZILLA));
-    tabButtons[FILM] = button("▶ FilmMakinesi", () -> showTab(FILM));
-    footer.addView(tabButtons[DIZILLA], new LinearLayout.LayoutParams(0, dp(50), 1f));
-    footer.addView(tabButtons[FILM], new LinearLayout.LayoutParams(0, dp(50), 1f));
+    tabButtons[DIZILLA] = button("Dizilla", () -> showTab(DIZILLA));
+    tabButtons[FILM] = button("FilmMakinesi", () -> showTab(FILM));
+    tabButtons[LIVEBALL] = button("LiveBall SL", () -> showTab(LIVEBALL));
+    tabButtons[SPORTPLUS] = button("SportPlus TR", () -> showTab(SPORTPLUS));
+    for (Button tab : tabButtons) {
+      tab.setTextSize(11);
+      tab.setSingleLine(true);
+      footer.addView(tab, new LinearLayout.LayoutParams(0, dp(50), 1f));
+    }
 
     if (Build.VERSION.SDK_INT >= 33) {
       getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
           android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
     }
 
-    int first = "film".equals(getIntent().getStringExtra("site")) ? FILM : DIZILLA;
+    String initialSite = getIntent().getStringExtra("site");
+    int first = "film".equals(initialSite) ? FILM : "liveball".equals(initialSite) ? LIVEBALL : "sportplus".equals(initialSite) ? SPORTPLUS : DIZILLA;
     if (state != null) {
-      first = Math.max(0, Math.min(1, state.getInt("activeTab", first)));
+      first = Math.max(0, Math.min(sites.length - 1, state.getInt("activeTab", first)));
       for (int i = 0; i < sites.length; i++) {
         Bundle page = state.getBundle("siteState" + i);
         if (page != null) {
@@ -268,7 +276,7 @@ public final class FilmMakinesiActivity extends Activity {
   }
 
   private void showTab(int index) {
-    if (index < 0 || index > 1) return;
+    if (index < 0 || index >= sites.length) return;
     if (fullscreen != null) hideFullscreen();
     WebView page = createBrowser(index, true);
     if (active >= 0 && active != index && sites[active] != null) {
