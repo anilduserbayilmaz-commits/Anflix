@@ -31,10 +31,10 @@ hits.sort(key=lambda x:(not x[0],-x[1]))
 print(hits[0][2],hits[0][3])
 PY
 }
-test -s preview/ANFLIX_v1.3.3_RC12_debug.apk || fail "RC12 APK missing"
+test -s preview/ANFLIX_v1.3.4_RC13_debug.apk || fail "RC13 APK missing"
 adb shell wm size 432x960
 adb shell wm density 160
-adb install -r preview/ANFLIX_v1.3.3_RC12_debug.apk || fail "APK install"
+adb install -r preview/ANFLIX_v1.3.4_RC13_debug.apk || fail "APK install"
 adb logcat -c
 adb shell monkey -p app.anflix.mobile -c android.intent.category.LAUNCHER 1 >/dev/null || fail "ANFLIX launcher"
 sleep 20
