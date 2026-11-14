@@ -16,14 +16,17 @@
     const h = String(host || "").toLowerCase();
     return blocked.some(x => h === x || h.endsWith("." + x));
   }
+  const mediaPath = /\.(?:mp4|m3u8|mpd|m4s|webm|ts|vtt|srt)$/i;
   const siteHosts = ["dizilla.la", "filmmakinesi.to", "liveball.sx", "sportplus.tv"];
   browser.webRequest.onBeforeRequest.addListener(details => {
     try {
-      const host = new URL(details.url).hostname;
+      const requestUrl = new URL(details.url);
+      const host = requestUrl.hostname;
       if (details.type === "main_frame") {
         return siteHosts.some(site => host === site || host.endsWith("." + site))
           ? {} : {cancel:true};
       }
+      if (details.type === "media" || mediaPath.test(requestUrl.pathname)) return {};
       return matches(host) ? {cancel:true} : {};
     } catch (_) { return {}; }
   }, {urls:["<all_urls>"]}, ["blocking"]);
