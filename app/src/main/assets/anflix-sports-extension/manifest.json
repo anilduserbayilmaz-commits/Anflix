@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "ANFLIX Sports Privacy",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Remove gambling banners from user-selected sports websites without touching players",
   "browser_specific_settings": {
     "gecko": {
