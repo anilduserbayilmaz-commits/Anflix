@@ -5,8 +5,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.IOException;
-import androidx.browser.customtabs.CustomTabsIntent;
-import androidx.browser.customtabs.CustomTabColorSchemeParams;
 import android.widget.Toast;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -57,7 +55,6 @@ public final class FilmMakinesiActivity extends Activity {
   private FrameLayout pages;
   private LinearLayout header;
   private LinearLayout footer;
-  private LinearLayout sportBrowserRow;
   private LinearLayout privacyBar;
   private Button adblockToggle;
   private Button compatibilityToggle;
@@ -182,21 +179,6 @@ public final class FilmMakinesiActivity extends Activity {
 
     // If a site uses unsupported WebView video APIs, offer a true browser engine
     // without changing or weakening HTTPS verification. Returning preserves ANFLIX tabs.
-    sportBrowserRow = new LinearLayout(this);
-    sportBrowserRow.setGravity(Gravity.CENTER_VERTICAL);
-    sportBrowserRow.setPadding(dp(10), dp(2), dp(10), dp(2));
-    sportBrowserRow.setBackgroundColor(0xff201c27);
-    // A genuinely different engine, bundled *inside* ANFLIX. It is not a
-    // Chrome Custom Tab and does not remove the application's native chrome.
-    Button geckoPlayer = button("🦊 Dahili futbol oynatıcı", this::openGeckoSports);
-    geckoPlayer.setTextSize(12);
-    sportBrowserRow.addView(geckoPlayer, new LinearLayout.LayoutParams(0, dp(40), 1f));
-    Button browserFallback = button("↗ Chrome", this::openSportsInBrowser);
-    browserFallback.setTextSize(12);
-    sportBrowserRow.addView(browserFallback, new LinearLayout.LayoutParams(dp(112), dp(40)));
-    sportBrowserRow.setVisibility(View.GONE);
-    column.addView(sportBrowserRow, new LinearLayout.LayoutParams(-1, dp(48)));
-
     pages = new FrameLayout(this);
     pages.setBackgroundColor(0xff0a0b0f);
     column.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -237,7 +219,12 @@ public final class FilmMakinesiActivity extends Activity {
         savedPages[i] = state.getBundle("siteState" + i);
       }
     }
-    showTab(first);
+    if (first >= LIVEBALL) {
+      showTab(DIZILLA);
+      if (state == null) openGeckoSports(first);
+    } else {
+      showTab(first);
+    }
   }
 
   private WebView createBrowser(int index, boolean loadHome) {
@@ -350,7 +337,6 @@ public final class FilmMakinesiActivity extends Activity {
         header.setVisibility(View.GONE);
         privacyBar.setVisibility(View.GONE);
         footer.setVisibility(View.GONE);
-        sportBrowserRow.setVisibility(View.GONE);
         pages.setVisibility(View.GONE);
         loading.setVisibility(View.GONE);
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
@@ -415,6 +401,10 @@ public final class FilmMakinesiActivity extends Activity {
   private void showTab(int index) {
     if (index < 0 || index >= sites.length) return;
     if (fullscreen != null) hideFullscreen();
+    if (index >= LIVEBALL) {
+      openGeckoSports(index);
+      return;
+    }
     if (active >= 0 && active != index && sites[active] != null) {
       sites[active].onPause();
       sites[active].setVisibility(View.GONE);
@@ -429,7 +419,6 @@ public final class FilmMakinesiActivity extends Activity {
     loading.setVisibility(page.getProgress() >= 100 ? View.GONE : View.VISIBLE);
     loading.setProgress(page.getProgress());
     title.setText(TITLES[index]);
-    sportBrowserRow.setVisibility(index >= LIVEBALL ? View.VISIBLE : View.GONE);
     for (int i = 0; i < tabButtons.length; i++) {
       tabButtons[i].setTextColor(i == index ? Color.WHITE : 0xffa4a2ae);
       tabButtons[i].setBackgroundTintList(ColorStateList.valueOf(i == index ? COLOR_ACCENT : 0xff28242f));
@@ -444,48 +433,12 @@ public final class FilmMakinesiActivity extends Activity {
     return failed.equals(view.getUrl()) || failed.equals(view.getOriginalUrl());
   }
 
-  private void openGeckoSports() {
-    if (active < LIVEBALL || active >= sites.length) return;
+  private void openGeckoSports(int index) {
+    String site = index == LIVEBALL ? "liveball" : "sportplus";
     Intent intent = new Intent(this, SportsGeckoActivity.class);
-    intent.putExtra(SportsGeckoActivity.EXTRA_SITE,
-        active == LIVEBALL ? "liveball" : "sportplus");
-    WebView page = sites[active];
-    String current = page == null ? null : page.getUrl();
-    // The receiving activity validates the hostname and HTTPS scheme again.
-    intent.putExtra(SportsGeckoActivity.EXTRA_URL, current);
-    Log.i("ANFLIXGecko", "LAUNCH " + (active == LIVEBALL ? "liveball" : "sportplus"));
+    intent.putExtra(SportsGeckoActivity.EXTRA_SITE, site);
+    Log.i("ANFLIXGecko", "LAUNCH " + site);
     startActivity(intent);
-  }
-
-  private void openSportsInBrowser() {
-    if (active != LIVEBALL && active != SPORTPLUS) return;
-    String candidate = sites[active] != null ? sites[active].getUrl() : null;
-    Uri uri = null;
-    try {
-      if (candidate != null) uri = Uri.parse(candidate);
-    } catch (Exception ignored) { }
-    // Never turn an arbitrary ad redirect or injected intent into a browser action.
-    String host = uri == null ? null : uri.getHost();
-    boolean allowedHost = host != null && (
-        (active == LIVEBALL && (host.equalsIgnoreCase("liveball.sx") || host.toLowerCase(java.util.Locale.ROOT).endsWith(".liveball.sx"))) ||
-        (active == SPORTPLUS && (host.equalsIgnoreCase("sportplus.tv") || host.toLowerCase(java.util.Locale.ROOT).endsWith(".sportplus.tv"))));
-    if (!allowedHost || !"https".equalsIgnoreCase(uri.getScheme())) uri = Uri.parse(START_URLS[active]);
-    try {
-      CustomTabColorSchemeParams colors = new CustomTabColorSchemeParams.Builder()
-          .setToolbarColor(0xff17151e)
-          .setNavigationBarColor(0xff101018)
-          .build();
-      CustomTabsIntent tab = new CustomTabsIntent.Builder()
-          .setDefaultColorSchemeParams(colors)
-          .setColorScheme(CustomTabsIntent.COLOR_SCHEME_DARK)
-          .setShowTitle(true)
-          .build();
-      Log.i("ANFLIXBrowser", "CUSTOM_TAB " + uri.getHost());
-      tab.launchUrl(this, uri);
-    } catch (Exception e) {
-      Toast.makeText(this, "Tarayıcı görünümü başlatılamadı.", Toast.LENGTH_SHORT).show();
-      Log.e("ANFLIXBrowser", "CUSTOM_TAB_UNAVAILABLE", e);
-    }
   }
 
   private void showError(String message) {
@@ -586,7 +539,6 @@ public final class FilmMakinesiActivity extends Activity {
     header.setVisibility(View.VISIBLE);
     privacyBar.setVisibility(View.VISIBLE);
     footer.setVisibility(View.VISIBLE);
-    sportBrowserRow.setVisibility(active >= LIVEBALL ? View.VISIBLE : View.GONE);
     pages.setVisibility(View.VISIBLE);
     getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
     setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
