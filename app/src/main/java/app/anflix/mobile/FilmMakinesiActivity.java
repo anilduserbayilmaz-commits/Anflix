@@ -55,6 +55,7 @@ public final class FilmMakinesiActivity extends Activity {
   private LinearLayout header;
   private LinearLayout footer;
   private LinearLayout sportBrowserRow;
+  private LinearLayout privacyBar;
   private Button adblockToggle;
   private volatile boolean adBlockEnabled = true;
   private ProgressBar loading;
@@ -145,7 +146,7 @@ public final class FilmMakinesiActivity extends Activity {
     header.addView(button("↻", this::reload), new LinearLayout.LayoutParams(dp(44), dp(45)));
     header.addView(button("✕", this::finish), new LinearLayout.LayoutParams(dp(42), dp(45)));
 
-    LinearLayout privacyBar = new LinearLayout(this);
+    privacyBar = new LinearLayout(this);
     privacyBar.setGravity(Gravity.CENTER_VERTICAL);
     privacyBar.setBackgroundColor(0xff201c27);
     privacyBar.setPadding(dp(9), dp(1), dp(9), dp(1));
@@ -310,6 +311,7 @@ public final class FilmMakinesiActivity extends Activity {
         fullscreen = view;
         fullscreenCallback = callback;
         header.setVisibility(View.GONE);
+        privacyBar.setVisibility(View.GONE);
         footer.setVisibility(View.GONE);
         sportBrowserRow.setVisibility(View.GONE);
         pages.setVisibility(View.GONE);
@@ -475,6 +477,7 @@ public final class FilmMakinesiActivity extends Activity {
     fullscreenCallback = null;
     if (callback != null) callback.onCustomViewHidden();
     header.setVisibility(View.VISIBLE);
+    privacyBar.setVisibility(View.VISIBLE);
     footer.setVisibility(View.VISIBLE);
     sportBrowserRow.setVisibility(active >= LIVEBALL ? View.VISIBLE : View.GONE);
     pages.setVisibility(View.VISIBLE);
