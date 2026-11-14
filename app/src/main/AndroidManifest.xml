@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET" />
   <application android:allowBackup="false" android:usesCleartextTraffic="false"
-      android:label="ANFLIX" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+      android:label="ANFLIX" android:icon="@drawable/anflix_icon" android:theme="@android:style/Theme.Material.Light.NoActionBar">
     <!-- Launch directly into ANFLIX's two persistent website tabs; the legacy
          catalog remains accessible as a secondary internal activity. -->
     <activity android:name=".MainActivity" android:exported="true"

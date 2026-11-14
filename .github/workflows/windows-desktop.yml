@@ -6,6 +6,10 @@ on:
       - 'desktop/**'
       - 'app/src/main/assets/index.html'
       - '.github/workflows/windows-desktop.yml'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/windows-desktop.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +35,7 @@ jobs:
       - name: Upload Windows portable package
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_Windows_v0.1_portable
+          name: ANFLIX_v1.4.0_RC18_AN_Reload_Windows_Portable
           path: dist/ANFLIX_Windows/
           retention-days: 30
           if-no-files-found: error
