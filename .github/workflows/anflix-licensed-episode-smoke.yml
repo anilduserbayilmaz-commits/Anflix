@@ -29,8 +29,8 @@ jobs:
             RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow android-debug.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           fi
           echo "Downloading APK from successful build run $RUN_ID"
-          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ANFLIX_v1.3.6_RC15_debug_APK --dir preview
-          (cd preview && sha256sum -c ANFLIX_v1.3.6_RC15_debug.sha256)
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name ANFLIX_v1.3.7_RC16_debug_APK --dir preview
+          (cd preview && sha256sum -c ANFLIX_v1.3.7_RC16_debug.sha256)
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -53,7 +53,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_RC15_LicensedEpisode_EmulatorEvidence
+          name: ANFLIX_RC16_LicensedEpisode_EmulatorEvidence
           path: episode-evidence/
           retention-days: 14
           if-no-files-found: warn
