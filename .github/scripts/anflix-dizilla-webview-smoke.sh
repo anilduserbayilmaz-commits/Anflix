@@ -31,14 +31,25 @@ hits.sort(key=lambda x:(not x[0],-x[1]))
 print(hits[0][2],hits[0][3])
 PY
 }
-test -s preview/ANFLIX_v1.3.5_RC14_debug.apk || fail "RC13 APK missing"
+test -s preview/ANFLIX_v1.3.6_RC15_debug.apk || fail "RC13 APK missing"
 adb shell wm size 432x960
 adb shell wm density 160
-adb install -r preview/ANFLIX_v1.3.5_RC14_debug.apk || fail "APK install"
+adb install -r preview/ANFLIX_v1.3.6_RC15_debug.apk || fail "APK install"
 adb logcat -c
 adb shell monkey -p app.anflix.mobile -c android.intent.category.LAUNCHER 1 >/dev/null || fail "ANFLIX launcher"
 sleep 20
 capture dizilla-tab
+grep -q 'Reklam engelleme: AÇIK' dizilla-evidence/dizilla-tab.xml || fail "Ad blocker toggle not initially enabled"
+coord=$(tap_label "Reklam engelleme") || fail "Ad blocker switch missing"
+adb shell input tap $coord
+sleep 2
+capture adblock-off
+grep -q 'Reklam engelleme: KAPALI' dizilla-evidence/adblock-off.xml || fail "Ad blocker could not be disabled"
+coord=$(tap_label "Reklam engelleme") || fail "Ad blocker switch cannot be toggled back"
+adb shell input tap $coord
+sleep 2
+capture adblock-on
+grep -q 'Reklam engelleme: AÇIK' dizilla-evidence/adblock-on.xml || fail "Ad blocker could not be re-enabled"
 grep -q 'ANFLIX' dizilla-evidence/dizilla-tab.xml || fail "ANFLIX branding hidden"
 grep -q 'Dizilla' dizilla-evidence/dizilla-tab.xml || fail "Dizilla tab missing"
 grep -q 'FilmMakinesi' dizilla-evidence/dizilla-tab.xml || fail "FilmMakinesi tab missing"
