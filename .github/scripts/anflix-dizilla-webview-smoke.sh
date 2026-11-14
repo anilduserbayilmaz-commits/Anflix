@@ -31,10 +31,10 @@ hits.sort(key=lambda x:(not x[0],-x[1]))
 print(hits[0][2],hits[0][3])
 PY
 }
-test -s preview/ANFLIX_v1.3.6_RC15_debug.apk || fail "RC13 APK missing"
+test -s preview/ANFLIX_v1.3.7_RC16_debug.apk || fail "RC13 APK missing"
 adb shell wm size 432x960
 adb shell wm density 160
-adb install -r preview/ANFLIX_v1.3.6_RC15_debug.apk || fail "APK install"
+adb install -r preview/ANFLIX_v1.3.7_RC16_debug.apk || fail "APK install"
 adb logcat -c
 adb shell monkey -p app.anflix.mobile -c android.intent.category.LAUNCHER 1 >/dev/null || fail "ANFLIX launcher"
 sleep 20
@@ -77,12 +77,15 @@ coord=$(tap_label "SportPlus TR") || fail "SportPlus football tab not clickable"
 adb shell input tap $coord
 sleep 9
 capture sportplus-tab
-grep -q 'Tarayıcı oynatıcısı' dizilla-evidence/sportplus-tab.xml || fail "Browser playback fallback missing from SportPlus"
-coord=$(tap_label "Tarayıcı oynatıcısı") || fail "Browser fallback is not clickable"
+grep -q 'Dahili uyum: AÇIK' dizilla-evidence/sportplus-tab.xml || fail "Embedded compatibility mode absent"
+coord=$(tap_label "Dahili uyum") || fail "Embedded player mode not clickable"
 adb shell input tap $coord
 sleep 6
 adb logcat -d -v time > dizilla-evidence/custom-tab-logcat.txt
-grep -q 'ANFLIXBrowser.*CUSTOM_TAB tur.sportplus.tv' dizilla-evidence/custom-tab-logcat.txt || fail "Sports browser fallback not invoked with verified SportPlus URL"
+grep -q 'Dahili uyum: KAPALI' <(adb shell uiautomator dump /dev/tty 2>/dev/null) || true
+adb shell uiautomator dump /sdcard/sport-mode.xml >/dev/null
+adb pull /sdcard/sport-mode.xml dizilla-evidence/sport-mode.xml >/dev/null
+grep -q 'Dahili uyum: KAPALI' dizilla-evidence/sport-mode.xml || fail "Embedded player mode did not toggle"
 adb shell dumpsys activity activities > dizilla-evidence/custom-tab-activity.txt
 adb exec-out screencap -p > dizilla-evidence/browser-fallback.png
 adb shell input keyevent 4
