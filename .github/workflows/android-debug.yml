@@ -108,3 +108,45 @@ jobs:
             ANFLIX_v1.4.0_RC18_uBlock_debug.sha256
           retention-days: 30
           if-no-files-found: error
+  inspect-live-sports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Inspect real mobile pages for betting banners
+        run: |
+          mkdir -p /tmp/anflix-page-check
+          cd /tmp/anflix-page-check
+          npm install playwright
+          npx playwright install chromium
+          node <<'JS'
+          const { chromium, devices } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch();
+            const context = await browser.newContext({...devices['Pixel 7'], locale:'tr-TR'});
+            for (const url of ['https://liveball.sx/league/tr-superleague','https://tur.sportplus.tv/football/']) {
+              const page = await context.newPage();
+              try {
+                const response = await page.goto(url,{waitUntil:'domcontentloaded',timeout:35000});
+                console.log('PAGE',page.url(),response.status());
+                await page.waitForTimeout(12000);
+                for (const frame of page.frames()) {
+                  console.log('FRAME',frame.url());
+                  const nodes = await frame.evaluate(() => {
+                    const re=/bizbet|1xbet|888starz|1win|stake|freebet|spor bahisleri|sports betting/i;
+                    return [...document.querySelectorAll('a,button,img,div,section,aside,iframe')]
+                      .filter(e => {
+                        const r=e.getBoundingClientRect();
+                        return r.width>0 && r.height>0 &&
+                          (re.test([...e.attributes].map(a=>a.value).join(' ')) ||
+                           (e.textContent.length<240 && re.test(e.textContent)) ||
+                           (getComputedStyle(e).position==='fixed' && r.width>innerWidth*.65 && r.height>40));
+                      }).slice(0,35).map(e=>e.outerHTML.slice(0,1200));
+                  });
+                  console.log(JSON.stringify(nodes));
+                }
+              } catch (e) { console.log('PAGE_ERROR',String(e)); }
+              await page.close();
+            }
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
