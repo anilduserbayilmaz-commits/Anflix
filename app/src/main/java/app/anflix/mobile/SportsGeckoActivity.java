@@ -45,6 +45,14 @@ public final class SportsGeckoActivity extends Activity {
 
   private static GeckoRuntime runtime;
   private GeckoSession session;
+  private boolean filterInitialized;
+  private boolean initialLiveBallPending;
+  private final Runnable retryInitialLiveBall = () -> {
+    if (!initialLiveBallPending || session == null || isFinishing()) return;
+    initialLiveBallPending = false;
+    Log.i("ANFLIXGecko", "LIVEBALL_INITIAL_RELOAD");
+    session.reload();
+  };
   private GeckoView gecko;
   private TextView status;
   private LinearLayout header;
@@ -219,6 +227,7 @@ public final class SportsGeckoActivity extends Activity {
           Log.i("ANFLIXGecko", "PAGE_START " + Uri.parse(uri).getHost());
         }
         @Override public void onPageStop(GeckoSession s, boolean success) {
+          if (success && initialLiveBallPending) cancelInitialRetry();
           status.setText(success
               ? ("🦊 " + currentSite + " · ANFLIX")
               : "🦊 Sayfa erişim sorunu");
@@ -265,7 +274,7 @@ public final class SportsGeckoActivity extends Activity {
           .accept(updated -> {
             if (session != target) return;
             Log.i("ANFLIXGecko", enabled ? "UBLOCK_READY " + EXT_ID : "UBLOCK_DISABLED");
-            target.loadUri(url);
+            openFirstPage(target);
           }, error -> openAfterFilterError(target, error));
     }, error -> openAfterFilterError(target, error));
   }
@@ -275,22 +284,39 @@ public final class SportsGeckoActivity extends Activity {
     Log.e("ANFLIXGecko", "UBLOCK_FAILED", error);
     android.widget.Toast.makeText(this, "uBlock Origin başlatılamadı.",
         android.widget.Toast.LENGTH_LONG).show();
+    openFirstPage(target);
+  }
+
+  private void openFirstPage(GeckoSession target) {
+    filterInitialized = true;
     target.loadUri(url);
+    if ("liveball".equals(currentSite)) {
+      initialLiveBallPending = true;
+      gecko.postDelayed(retryInitialLiveBall, 10_000);
+    }
+  }
+
+  private void cancelInitialRetry() {
+    initialLiveBallPending = false;
+    gecko.removeCallbacks(retryInitialLiveBall);
   }
 
   private void loadSite(String next) {
     if (session == null) return;
     currentSite = next;
     url = "liveball".equals(next) ? LIVE : SPORT;
-    session.loadUri(url);
+    cancelInitialRetry();
+    if (filterInitialized) session.loadUri(url);
     Log.i("ANFLIXGecko", "SITE " + currentSite);
   }
 
   private void reload() {
-    if (session != null) session.reload();
+    cancelInitialRetry();
+    if (session != null && filterInitialized) session.reload();
   }
 
   private void goBack() {
+    cancelInitialRetry();
     if (fullscreen && session != null) {
       session.exitFullScreen();
     } else if (session != null && hasHistory) {
@@ -301,6 +327,7 @@ public final class SportsGeckoActivity extends Activity {
   @Override public void onBackPressed() { goBack(); }
 
   @Override protected void onDestroy() {
+    if (gecko != null) cancelInitialRetry();
     if (session != null) {
       gecko.releaseSession();
       session.close();
