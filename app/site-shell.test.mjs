@@ -10,7 +10,7 @@ test('ANFLIX launcher is the four-tab website shell instead of the unused catalo
   assert.equal((manifest.match(/android\.intent\.action\.MAIN/g) || []).length, 1);
 });
 
-test('All four sites retain independent WebViews on tab switches', () => {
+test('The shell keeps both movie WebViews and exposes both sports tabs', () => {
   assert.match(activity, /private final WebView\[\] sites = new WebView\[TITLES\.length\]/);
   assert.match(activity, /tabButtons\[DIZILLA\]/);
   assert.match(activity, /tabButtons\[FILM\]/);
@@ -59,14 +59,10 @@ test('TLS errors are always blocked but broken subresources never obscure a play
  assert.match(activity, /failed\.equals\(view\.getUrl\(\)\)/);
  assert.match(activity, /SSL_BLOCKED host=/);
 });
-test('Sports tab offers browser-powered fallback without redirecting arbitrary ad hosts', () => {
- assert.match(activity, /sportBrowserRow\.setVisibility\(index >= LIVEBALL \? View\.VISIBLE : View\.GONE\)/);
- assert.match(activity, /this::openSportsInBrowser/);
- assert.match(activity, /CustomTabsIntent\.Builder\(\)/);
- assert.match(activity, /tab\.launchUrl\(this, uri\)/);
- assert.match(activity, /allowedHost/);
- assert.match(activity, /Uri\.parse\(START_URLS\[active\]\)/);
- assert.match(activity, /setMixedContentMode\(WebSettings\.MIXED_CONTENT_NEVER_ALLOW\)/);
+test('Sports tabs open the embedded activity before creating a WebView', () => {
+  assert.match(activity, /if \(index >= LIVEBALL\) \{\s+openGeckoSports\(index\);\s+return;/);
+  assert.match(activity, /new Intent\(this, SportsGeckoActivity\.class\)/);
+  assert.doesNotMatch(activity, /CustomTabsIntent|openSportsInBrowser/);
 });
 
 test('Ad blocking is a user switchable local preference that leaves video streams running', () => {
@@ -83,14 +79,6 @@ test('Ad blocking is a user switchable local preference that leaves video stream
   assert.match(activity, /privacyBar\.setVisibility\(View\.VISIBLE\)/);
 });
 
-test('SportPlus has a genuine in-app compatibility mode and does not require external Chrome', () => {
- assert.match(activity, /settings\.setUserAgentString\(chromeCompatibleAgent/);
- assert.match(activity, /sportCompatibility = getSharedPreferences/);
- assert.match(activity, /this::openGeckoSports/);
- assert.match(activity, /view\.reload\(\)/);
- assert.match(activity, /"🦊 Dahili futbol oynatıcı"/);
- assert.match(activity, /settings\.setMediaPlaybackRequiresUserGesture\(false\)/);
-});
 test('Ad filtering now targets SportPlus first-party ads without interrupting player scripts', () => {
  assert.match(activity, /getAssets\(\)\.open\("anflix-cosmetic-filter\.js"\)/);
  assert.match(activity, /applyCosmeticFilter\(view, url, index\)/);
@@ -99,7 +87,7 @@ test('Ad filtering now targets SportPlus first-party ads without interrupting pl
  assert.match(activity, /__anflixCosmetic\.stop\(\)/);
 });
 
-test('Alternative sports player uses embedded GeckoView, not a Chrome Custom Tab',()=>{
+test('Sports GeckoView applies ad filtering and restricts page navigation',()=>{
  const file=readFileSync(new URL('./src/main/java/app/anflix/mobile/SportsGeckoActivity.java',import.meta.url),'utf8');
  const ext=JSON.parse(readFileSync(new URL('./src/main/assets/anflix-sports-extension/manifest.json',import.meta.url),'utf8'));
  assert.match(file,/new GeckoSession\(\)/);
@@ -107,7 +95,9 @@ test('Alternative sports player uses embedded GeckoView, not a Chrome Custom Tab
  assert.match(file,/gecko\.setSession\(session\)/);
  assert.match(file,/ensureBuiltIn\(EXTENSION, EXT_ID\)/);
  assert.match(file,/session\.loadUri\(url\)/);
- assert.match(file,/isAllowedUrl/);
+ assert.match(file,/onLoadRequest[\s\S]*?!isAllowedUrl\(currentSite, request\.uri\)[\s\S]*?AllowOrDeny\.DENY/);
+ assert.match(file,/request\.target == TARGET_WINDOW_NEW[\s\S]*?request\.hasUserGesture/);
+ assert.match(file,/onNewSession[^\n]*\{\s*return null;/);
  assert.match(manifest,/\.SportsGeckoActivity/);
  assert.equal(ext.browser_specific_settings.gecko.id,'anflix-sports@anflix.local');
  assert.equal(ext.content_scripts[0].all_frames,true);
