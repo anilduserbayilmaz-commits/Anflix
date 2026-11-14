@@ -1,0 +1,36 @@
+{
+  "manifest_version": 2,
+  "name": "ANFLIX Sports Privacy",
+  "version": "1.0.0",
+  "description": "Remove gambling banners from user-selected sports websites without touching players",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "anflix-sports@anflix.local"
+    }
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://sportplus.tv/*",
+        "*://*.sportplus.tv/*",
+        "*://liveball.sx/*",
+        "*://*.liveball.sx/*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start",
+      "js": [
+        "cosmetic.js"
+      ]
+    }
+  ]
+}
