@@ -7,8 +7,8 @@ android {
         applicationId 'app.anflix.mobile'
         minSdk 26
         targetSdk 35
-        versionCode 36
-        versionName '1.4.0-rc17'
+        versionCode 37
+        versionName '1.4.1-rc18'
     }
     // Large native GeckoView libraries: package one CPU architecture per APK.
     // Pixel 9 uses arm64-v8a; GitHub Android emulator uses x86_64.
@@ -35,8 +35,6 @@ android {
 }
 
 dependencies {
-    // Chrome Custom Tabs fallback for sites whose video players need full browser APIs.
-    implementation "androidx.browser:browser:1.10.0"
     // Firefox-grade engine for full in-app sports playback and built-in ad filtering.
     implementation "org.mozilla.geckoview:geckoview:146.0.20251217121356"
     def media3Version = '1.11.1'
