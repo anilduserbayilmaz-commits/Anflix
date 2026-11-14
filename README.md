@@ -4,7 +4,7 @@ Android-first movie/TV catalogue, in-app Media3 player, and a user-requested int
 
 ## Current Android track
 
-- **v1.3.5 RC14 Android / v1.3.3 RC12 Windows**: provider-based catalogue, title search, season/episode selection, exact stream resolution, progress tracking and continue-watching rows.
+- **v1.3.6 RC15 Android / v1.3.3 RC12 Windows**: provider-based catalogue, title search, season/episode selection, exact stream resolution, progress tracking and continue-watching rows.
 - Bundled licensed content provider: **Caminandes**, three Blender Studio short animation episodes with direct HTTPS media links hosted by Internet Archive. A previous RC6 build passed automated Android 35 emulator playback checks for episode 1. RC9 needs separate emulator playback verification; a signed APK build alone is insufficient.
 - Cinemeta supplies metadata, posters, descriptions and ratings for popular films/series, **not video streams**. A title in the metadata catalogue is not a promise of available playback.
 - **Personal video library:** Android uses the system's Storage Access Framework picker for the user's own videos; approved document URIs are retained locally for replay in Media3. Windows has an in-app file picker using the web video renderer. No video file is uploaded to a backend by this feature.
@@ -44,3 +44,11 @@ LiveBall and SportPlus are displayed in separate **website WebViews**, each with
 - **Dizilla SSL message:** Android WebView reports certificate failures for embedded page resources as well as for the main document. ANFLIX now **always cancels** the invalid-certificate request; it only shows a full-width blocking error for the main document, never for a third-party image/ad/iframe while the episode is already playing. This fixes the misleading overlay without ignoring TLS errors.
 - **LiveBall & SportPlus:** the two sports tabs show a **🌐 Tarayıcı oynatıcısı** button above the site. If the site works in Chrome but not Android WebView (different video codecs/player APIs, cookies or popup handling), tap it to reopen the current verified site URL in Android browser-powered Custom Tabs. Close it to return to ANFLIX. This is an **optional in-app browsing fallback**, not extraction into the ANFLIX native player; individual live matches still require testing on the phone.
 - Custom Tabs uses `androidx.browser:browser:1.10.0`. The fallback accepts only the original `liveball.sx` or `sportplus.tv` hosts and subdomains for its URL, and otherwise opens that site's pinned HTTPS starting page. SSL errors are never bypassed.
+
+## Android RC15: local ad blocking
+
+- An always-visible `🛡 Reklam engelleme: AÇIK/KAPALI` switch is now built into the native ANFLIX four-tab WebView shell. The setting defaults to on, can be switched off instantly, and is saved only in local Android SharedPreferences.
+- A conservative offline ad-host list filters **third-party ad/advertising requests** in `WebViewClient.shouldInterceptRequest` and known ad-host navigations. No paid blocking service, subscription, API key, or remote list requests are required. The site pages, HLS/DASH segments, MP4s, subtitles and non-ad CDN hosts are explicitly preserved.
+- Filtering is best-effort: first-party ads, inline page promotions, Javascript `blob:` resources, and newly appearing advertising domains may remain. If a video's playback is affected, turn the switch **KAPALI**; changing the setting does not force a currently playing video to reload.
+- **Chrome Custom Tabs uses the browser app's own network stack**. ANFLIX WebView filtering does not extend into the SportPlus/LiveBall `Tarayıcı oynatıcısı` fallback; browser-side ad blocking is governed by the browser and its settings. Native Windows WebView2 filtering is not part of RC15.
+- Java-only `AdBlockerSelfTest` verifies domain boundaries, publisher hosts and allowed video resources during the GitHub Android build.
