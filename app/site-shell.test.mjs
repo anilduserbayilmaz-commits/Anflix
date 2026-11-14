@@ -4,16 +4,18 @@ import { readFileSync } from 'node:fs';
 const activity = readFileSync(new URL('./src/main/java/app/anflix/mobile/FilmMakinesiActivity.java', import.meta.url),'utf8');
 const manifest = readFileSync(new URL('./src/main/AndroidManifest.xml', import.meta.url),'utf8');
 
-test('ANFLIX launcher is the two-tab website shell instead of the unused catalog', () => {
+test('ANFLIX launcher is the four-tab website shell instead of the unused catalog', () => {
   assert.match(manifest, /<activity android:name="\.FilmMakinesiActivity" android:exported="true"[\s\S]*?android\.intent\.action\.MAIN/);
   assert.match(manifest, /<activity android:name="\.MainActivity"[^>]*\/>/);
   assert.equal((manifest.match(/android\.intent\.action\.MAIN/g) || []).length, 1);
 });
 
-test('Dizilla and FilmMakinesi each retain an independent WebView on tab switches', () => {
-  assert.match(activity, /private final WebView\[\] sites = new WebView\[2\]/);
+test('All four sites retain independent WebViews on tab switches', () => {
+  assert.match(activity, /private final WebView\[\] sites = new WebView\[TITLES\.length\]/);
   assert.match(activity, /tabButtons\[DIZILLA\]/);
   assert.match(activity, /tabButtons\[FILM\]/);
+  assert.match(activity, /tabButtons\[LIVEBALL\]/);
+  assert.match(activity, /tabButtons\[SPORTPLUS\]/);
   assert.match(activity, /WebView page = createBrowser\(index, true\)/);
   assert.match(activity, /sites\[active\]\.setVisibility\(View\.GONE\)/);
   assert.match(activity, /Log\.i\("ANFLIXTabs", "ACTIVE "/);
@@ -32,4 +34,12 @@ test('Remote website WebViews never get a native JavascriptInterface', () => {
   assert.match(activity, /setAllowFileAccess\(false\)/);
   assert.match(activity, /setMixedContentMode\(WebSettings\.MIXED_CONTENT_NEVER_ALLOW\)/);
   assert.match(activity, /"https"\.equalsIgnoreCase\(url\.getScheme\(\)\)/);
+});
+
+test('SportPlus football schedule and LiveBall Süper Lig have distinct verified entry URLs', () => {
+  assert.match(activity, /https:\/\/liveball\.sx\/league\/tr-superleague/);
+  assert.match(activity, /https:\/\/tur\.sportplus\.tv\/football\//);
+  assert.match(activity, /ANFLIXLiveBallWeb/);
+  assert.match(activity, /ANFLIXSportPlusWeb/);
+  assert.match(activity, /first = Math\.max\(0, Math\.min\(sites\.length - 1,/);
 });
