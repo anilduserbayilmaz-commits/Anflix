@@ -241,6 +241,22 @@ public final class SportsGeckoActivity extends Activity {
         .getBoolean("adblock_enabled", true);
     GeckoSession target = session;
     WebExtensionController controller = runtime.getWebExtensionController();
+    controller.list().accept(extensions -> {
+      if (session != target) return;
+      for (org.mozilla.geckoview.WebExtension extension : extensions) {
+        if ("anflix-sports@anflix.local".equals(extension.id)) {
+          controller.uninstall(extension).accept(
+              ignored -> installUBlock(controller, target, enabled),
+              error -> openAfterFilterError(target, error));
+          return;
+        }
+      }
+      installUBlock(controller, target, enabled);
+    }, error -> openAfterFilterError(target, error));
+  }
+
+  private void installUBlock(WebExtensionController controller, GeckoSession target, boolean enabled) {
+    if (session != target) return;
     controller.ensureBuiltIn(EXTENSION, EXT_ID).accept(extension -> {
       if (session != target) return;
       int source = WebExtensionController.EnableSource.USER;
