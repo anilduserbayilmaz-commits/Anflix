@@ -54,6 +54,11 @@ public final class FilmMakinesiActivity extends Activity {
   private TextView title;
   private TextView error;
   private final WebView[] sites = new WebView[TITLES.length];
+  private final Bundle[] savedPages = new Bundle[TITLES.length];
+  private final long[] recentUse = new long[TITLES.length];
+  private long useCounter;
+  // Keep at most two heavyweight remote pages live on lower-memory phones.
+  private static final int MAX_LIVE_WEBVIEWS = 2;
   private final Button[] tabButtons = new Button[TITLES.length];
   private int active = -1;
   private View fullscreen;
@@ -173,11 +178,7 @@ public final class FilmMakinesiActivity extends Activity {
     if (state != null) {
       first = Math.max(0, Math.min(sites.length - 1, state.getInt("activeTab", first)));
       for (int i = 0; i < sites.length; i++) {
-        Bundle page = state.getBundle("siteState" + i);
-        if (page != null) {
-          createBrowser(i, false);
-          sites[i].restoreState(page);
-        }
+        savedPages[i] = state.getBundle("siteState" + i);
       }
     }
     showTab(first);
@@ -268,22 +269,60 @@ public final class FilmMakinesiActivity extends Activity {
     pages.addView(site, new FrameLayout.LayoutParams(-1, -1));
     error.bringToFront();
     sites[index] = site;
-    if (loadHome) {
+    Bundle saved = savedPages[index];
+    savedPages[index] = null;
+    if (saved != null) {
+      android.webkit.WebBackForwardList history = site.restoreState(saved);
+      if (history != null && history.getCurrentItem() != null) {
+        String lastUrl = history.getCurrentItem().getUrl();
+        Log.i(TAGS[index], "RESTORE " + Uri.parse(lastUrl).getHost());
+        site.loadUrl(lastUrl);
+      } else {
+        Log.i(TAGS[index], "NAVIGATE " + Uri.parse(START_URLS[index]).getHost());
+        site.loadUrl(START_URLS[index]);
+      }
+    } else if (loadHome) {
       Log.i(TAGS[index], "NAVIGATE " + Uri.parse(START_URLS[index]).getHost());
       site.loadUrl(START_URLS[index]);
     }
     return site;
   }
 
+  private void limitWebViews(int incoming) {
+    if (sites[incoming] != null) return;
+    int count = 0;
+    for (WebView view : sites) if (view != null) count++;
+    while (count >= MAX_LIVE_WEBVIEWS) {
+      int victim = -1;
+      for (int i = 0; i < sites.length; i++) {
+        if (i != incoming && sites[i] != null && (victim < 0 || recentUse[i] < recentUse[victim])) victim = i;
+      }
+      if (victim < 0) break;
+      WebView old = sites[victim];
+      Bundle state = new Bundle();
+      old.saveState(state);
+      savedPages[victim] = state;
+      old.onPause();
+      old.stopLoading();
+      pages.removeView(old);
+      sites[victim] = null;
+      old.destroy();
+      count--;
+      Log.i("ANFLIXTabs", "CACHED " + TITLES[victim]);
+    }
+  }
+
   private void showTab(int index) {
     if (index < 0 || index >= sites.length) return;
     if (fullscreen != null) hideFullscreen();
-    WebView page = createBrowser(index, true);
     if (active >= 0 && active != index && sites[active] != null) {
       sites[active].onPause();
       sites[active].setVisibility(View.GONE);
     }
     active = index;
+    limitWebViews(index);
+    WebView page = createBrowser(index, true);
+    recentUse[index] = ++useCounter;
     page.setVisibility(View.VISIBLE);
     page.onResume();
     error.setVisibility(View.GONE);
@@ -342,6 +381,8 @@ public final class FilmMakinesiActivity extends Activity {
         Bundle page = new Bundle();
         sites[i].saveState(page);
         state.putBundle("siteState" + i, page);
+      } else if (savedPages[i] != null) {
+        state.putBundle("siteState" + i, savedPages[i]);
       }
     }
     super.onSaveInstanceState(state);
