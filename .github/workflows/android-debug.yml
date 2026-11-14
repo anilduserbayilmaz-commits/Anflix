@@ -125,16 +125,19 @@ jobs:
           adb install ANFLIX_v1.4.0_RC18_uBlock_debug.apk
           adb shell wm size 432x960
           adb shell wm density 160
+          trap 'adb logcat -d > evidence/logcat.txt' EXIT
           adb logcat -c
           adb shell am start -n app.anflix.mobile/.FilmMakinesiActivity --es site liveball
-          sleep 10
+          sleep 18
           for tab in liveball sportplus; do
             if [ "$tab" = sportplus ]; then adb shell input tap 324 900; fi
             for sample in 1 2 3; do
               sleep 8
               adb exec-out screencap -p > "evidence/$tab-$sample.png"
-              adb shell uiautomator dump /sdcard/current.xml >/dev/null
-              adb pull /sdcard/current.xml "evidence/$tab-$sample.xml"
+              adb shell rm -f /sdcard/current.xml
+              if timeout 20 adb shell uiautomator dump /sdcard/current.xml >/dev/null; then
+                adb pull /sdcard/current.xml "evidence/$tab-$sample.xml" || true
+              fi
             done
           done
           adb logcat -d > evidence/logcat.txt
