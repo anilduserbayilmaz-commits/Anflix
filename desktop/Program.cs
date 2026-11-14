@@ -148,8 +148,8 @@ internal sealed class FilmMakinesiWindow : Form
 
         var brand = new Label
         {
-            Text = "ANFLIX", Font = new Font("Segoe UI", 19, FontStyle.Bold),
-            Width = 135, Height = 42, ForeColor = Color.FromArgb(237, 51, 74),
+            Text = "AN", AccessibleName = "ANFLIX", Font = new Font("Segoe UI", 21, FontStyle.Bold),
+            Width = 72, Height = 42, ForeColor = Color.FromArgb(237, 51, 74),
             TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(4, 4, 4, 0)
         };
         header.Controls.Add(brand);
@@ -193,7 +193,41 @@ internal sealed class FilmMakinesiWindow : Form
         if (Active.CoreWebView2?.CanGoBack == true) Active.CoreWebView2.GoBack();
         else Close();
     }
-    private void Reload() => Active.CoreWebView2?.Reload();
+    private void Reload()
+    {
+        if (tabs.SelectedIndex == 2) liveBallRetry?.Stop();
+        Active.CoreWebView2?.Reload();
+    }
+
+    private System.Windows.Forms.Timer? liveBallRetry;
+
+    private void ArmLiveBallRetry(CoreWebView2 web)
+    {
+        var timer = new System.Windows.Forms.Timer { Interval = 10_000 };
+        liveBallRetry = timer;
+        ulong? firstNavigation = null;
+        web.NavigationStarting += (_, args) =>
+        {
+            if (firstNavigation is null) firstNavigation = args.NavigationId;
+            else if (firstNavigation != args.NavigationId) timer.Stop();
+        };
+        web.NavigationCompleted += (_, args) =>
+        {
+            if (args.NavigationId == firstNavigation && args.IsSuccess) timer.Stop();
+        };
+        tabs.SelectedIndexChanged += (_, _) =>
+        {
+            if (tabs.SelectedIndex != 2) timer.Stop();
+        };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (tabs.SelectedIndex == 2 && !IsDisposed)
+                web.Reload();
+        };
+        Disposed += (_, _) => timer.Dispose();
+        timer.Start();
+    }
 
     private void LeaveFullscreen()
     {
@@ -237,6 +271,7 @@ internal sealed class FilmMakinesiWindow : Form
                 }
                 else if (fullscreen) LeaveFullscreen();
             };
+            if (index == 2) ArmLiveBallRetry(web);
             web.Navigate(initial[index]);
         }
         catch (Exception e)
