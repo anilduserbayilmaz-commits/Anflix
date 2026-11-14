@@ -108,45 +108,50 @@ jobs:
             ANFLIX_v1.4.0_RC18_uBlock_debug.sha256
           retention-days: 30
           if-no-files-found: error
-  inspect-live-sports:
+  android-live-check:
+    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - name: Inspect real mobile pages for betting banners
+      - uses: actions/download-artifact@v4
+        with:
+          name: ANFLIX_v1.4.0_RC18_uBlock_debug_APK
+      - name: Enable KVM
+        run: sudo chmod a+rw /dev/kvm
+      - name: Prepare emulator checks
         run: |
-          mkdir -p /tmp/anflix-page-check
-          cd /tmp/anflix-page-check
-          npm install playwright
-          npx playwright install chromium
-          node <<'JS'
-          const { chromium, devices } = require('playwright');
-          (async () => {
-            const browser = await chromium.launch();
-            const context = await browser.newContext({...devices['Pixel 7'], locale:'tr-TR'});
-            for (const url of ['https://liveball.sx/league/tr-superleague','https://tur.sportplus.tv/football/']) {
-              const page = await context.newPage();
-              try {
-                const response = await page.goto(url,{waitUntil:'domcontentloaded',timeout:35000});
-                console.log('PAGE',page.url(),response.status());
-                await page.waitForTimeout(12000);
-                for (const frame of page.frames()) {
-                  console.log('FRAME',frame.url());
-                  const nodes = await frame.evaluate(() => {
-                    const re=/bizbet|1xbet|888starz|1win|stake|freebet|spor bahisleri|sports betting/i;
-                    return [...document.querySelectorAll('a,button,img,div,section,aside,iframe')]
-                      .filter(e => {
-                        const r=e.getBoundingClientRect();
-                        return r.width>0 && r.height>0 &&
-                          (re.test([...e.attributes].map(a=>a.value).join(' ')) ||
-                           (e.textContent.length<240 && re.test(e.textContent)) ||
-                           (getComputedStyle(e).position==='fixed' && r.width>innerWidth*.65 && r.height>40));
-                      }).slice(0,35).map(e=>e.outerHTML.slice(0,1200));
-                  });
-                  console.log(JSON.stringify(nodes));
-                }
-              } catch (e) { console.log('PAGE_ERROR',String(e)); }
-              await page.close();
-            }
-            await browser.close();
-          })().catch(e=>{console.error(e);process.exitCode=1;});
-          JS
+          cat >check-live.sh <<'SH'
+          mkdir -p evidence
+          adb install ANFLIX_v1.4.0_RC18_uBlock_debug.apk
+          adb shell wm size 432x960
+          adb shell wm density 160
+          adb logcat -c
+          adb shell am start -n app.anflix.mobile/.FilmMakinesiActivity --es site liveball
+          sleep 10
+          for tab in liveball sportplus; do
+            if [ "$tab" = sportplus ]; then adb shell input tap 324 900; fi
+            for sample in 1 2 3; do
+              sleep 8
+              adb exec-out screencap -p > "evidence/$tab-$sample.png"
+              adb shell uiautomator dump /sdcard/current.xml >/dev/null
+              adb pull /sdcard/current.xml "evidence/$tab-$sample.xml"
+            done
+          done
+          adb logcat -d > evidence/logcat.txt
+          grep -E 'UBLOCK_READY|UBLOCK_FAILED|PAGE_START|PAGE_STOP' evidence/logcat.txt
+          grep -q UBLOCK_READY evidence/logcat.txt
+          grep -q 'PAGE_START .*liveball.sx' evidence/logcat.txt
+          grep -q 'PAGE_START .*sportplus.tv' evidence/logcat.txt
+          SH
+      - name: Run ANFLIX against both live sites on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: bash -e ./check-live.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-live-evidence
+          path: evidence/
