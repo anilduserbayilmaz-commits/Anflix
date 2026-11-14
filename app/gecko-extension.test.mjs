@@ -97,6 +97,8 @@ test('Gecko request blocker prevents off-site popunders and known ad hosts witho
   assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'xmlhttprequest',url:'https://cdn.example.org/match.m3u8'}))),{});
   assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'main_frame',url:'https://filmmakinesi.to/'}))),{});
   assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'image',url:'https://cdn.bizbet.bet/banner.jpg'}))),{cancel:true});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'xmlhttprequest',url:'https://ads.mgid.com/feed.m3u8?token=x'}))),{});
+  assert.deepEqual(JSON.parse(JSON.stringify(beforeRequest({type:'media',url:'https://ads.mgid.com/play?id=x'}))),{});
   assert.equal(manifest.content_scripts[0].matches[0],'<all_urls>');
   assert.match(script,/document\.referrer/);
 });
