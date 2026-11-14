@@ -35,6 +35,22 @@ public final class AdBlocker {
       "sharethrough.com"
   };
 
+  private static final String[] GAMBLING_HOSTS = {
+      "stake.com", "1win.com", "1win.bet", "1xbet.com",
+      "1xbet.co", "888starz.bet", "888starz.com", "melbet.com",
+      "mostbet.com", "parimatch.com", "linebet.com"
+  };
+
+  public static boolean isGamblingAdHost(String host) {
+    if (host == null) return false;
+    String name = host.toLowerCase(Locale.ROOT);
+    if (name.endsWith(".")) name = name.substring(0, name.length() - 1);
+    for (String blocked : GAMBLING_HOSTS) {
+      if (name.equals(blocked) || name.endsWith("." + blocked)) return true;
+    }
+    return false;
+  }
+
   private AdBlocker() { }
 
   public static boolean isKnownAdHost(String host) {
