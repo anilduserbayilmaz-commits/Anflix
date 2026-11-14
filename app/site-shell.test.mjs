@@ -82,3 +82,19 @@ test('Ad blocking is a user switchable local preference that leaves video stream
   assert.match(activity, /privacyBar\.setVisibility\(View\.GONE\)/);
   assert.match(activity, /privacyBar\.setVisibility\(View\.VISIBLE\)/);
 });
+
+test('SportPlus has a genuine in-app compatibility mode and does not require external Chrome', () => {
+ assert.match(activity, /settings\.setUserAgentString\(chromeCompatibleAgent/);
+ assert.match(activity, /sportCompatibility = getSharedPreferences/);
+ assert.match(activity, /this::toggleSportCompatibility/);
+ assert.match(activity, /view\.reload\(\)/);
+ assert.match(activity, /"▶ Dahili uyum: AÇIK"/);
+ assert.match(activity, /settings\.setMediaPlaybackRequiresUserGesture\(false\)/);
+});
+test('Ad filtering now targets SportPlus first-party ads without interrupting player scripts', () => {
+ assert.match(activity, /getAssets\(\)\.open\("anflix-cosmetic-filter\.js"\)/);
+ assert.match(activity, /applyCosmeticFilter\(view, url, index\)/);
+ assert.match(activity, /index >= LIVEBALL && !AdBlocker\.isGamblingAdHost/);
+ assert.match(activity, /if \(index >= LIVEBALL && isMediaResource/);
+ assert.match(activity, /__anflixCosmetic\.stop\(\)/);
+});
