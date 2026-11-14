@@ -51,8 +51,9 @@ adb logcat -d -v time > gecko-evidence/logcat.txt
 grep -q 'SportsGeckoActivity' gecko-evidence/activity.txt || fail "Gecko engine activity not launched"
 grep -q 'ANFLIXGecko.*PAGE_START' gecko-evidence/logcat.txt || fail "Gecko native engine did not navigate to HTTPS SportPlus"
 grep -q 'ANFLIXGecko.*ADFILTER_READY' gecko-evidence/logcat.txt || fail "Firefox built-in gambling-ad filter extension did not load"
+grep -q 'ANFLIXAdAudit.*ads=' gecko-evidence/logcat.txt || fail "Built-in cosmetic content script did not run and report ad counts"
 grep -q 'ANFLIX' gecko-evidence/sportplus-gecko.xml || fail "ANFLIX toolbar absent in native Gecko view"
 adb shell input keyevent 4
 sleep 3
 snap returned
-echo 'PASS: ANFLIX embedded Gecko engine, in-app SportPlus navigation, and built-in ad filter extension initialized. Actual live match playback still needs real-device test.' | tee gecko-evidence/RESULT.txt
+echo 'PASS: ANFLIX embedded Gecko engine, in-app SportPlus navigation, built-in ad extension installed AND its page content script executed. Actual live match playback still needs real-device test.' | tee gecko-evidence/RESULT.txt
