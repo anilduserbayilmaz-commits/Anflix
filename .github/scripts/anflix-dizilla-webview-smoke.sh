@@ -58,6 +58,14 @@ coord=$(tap_label "FilmMakinesi") || fail "Second tab not clickable"
 adb shell input tap $coord
 sleep 12
 capture film-tab
+coord=$(tap_label "LiveBall SL") || fail "LiveBall Süper Lig tab not clickable"
+adb shell input tap $coord
+sleep 9
+capture liveball-tab
+coord=$(tap_label "SportPlus TR") || fail "SportPlus football tab not clickable"
+adb shell input tap $coord
+sleep 9
+capture sportplus-tab
 coord=$(tap_label "Dizilla") || fail "Cannot return to Dizilla"
 adb shell input tap $coord
 sleep 4
@@ -69,9 +77,13 @@ grep -q 'ANFLIXTabs.*ACTIVE FilmMakinesi' dizilla-evidence/logcat.txt || fail "F
 grep -q 'ANFLIXTabs.*ACTIVE Dizilla' dizilla-evidence/logcat.txt || fail "Dizilla tab did not activate"
 grep -q 'ANFLIXDizillaWeb.*NAVIGATE dizilla.la' dizilla-evidence/logcat.txt || fail "Dizilla HTTPS navigation not started"
 grep -q 'ANFLIXFilmWeb.*NAVIGATE filmmakinesi.to' dizilla-evidence/logcat.txt || fail "FilmMakinesi HTTPS navigation not started"
+grep -q 'ANFLIXLiveBallWeb.*NAVIGATE liveball.sx' dizilla-evidence/logcat.txt || fail "LiveBall Süper Lig HTTPS page not opened"
+grep -q 'ANFLIXSportPlusWeb.*NAVIGATE tur.sportplus.tv' dizilla-evidence/logcat.txt || fail "SportPlus football HTTPS page not opened"
+grep -q 'ANFLIXTabs.*ACTIVE LiveBall Süper Lig' dizilla-evidence/logcat.txt || fail "LiveBall tab not activated"
+grep -q 'ANFLIXTabs.*ACTIVE SportPlus Futbol' dizilla-evidence/logcat.txt || fail "SportPlus tab not activated"
 count=$(grep -c 'ANFLIXDizillaWeb.*NAVIGATE dizilla.la' dizilla-evidence/logcat.txt)
 [ "$count" -eq 1 ] || fail "Switching back to Dizilla unexpectedly reloaded or recreated the first tab"
 # Back without site history must provide an immediate exit; check the explicitly labeled
 # ANFLIX close button remains available in the shell.
 grep -q 'ANFLIX' dizilla-evidence/returned-dizilla.xml || fail "ANFLIX toolbar did not survive tab switch"
-echo 'PASS: ANFLIX is launcher; safe status-bar toolbar, 2 persistent tabs, back/exit controls and real HTTPS site navigation verified. Film playback depends on the site.' | tee dizilla-evidence/RESULT.txt
+echo 'PASS: ANFLIX four independent persistent tabs: Dizilla, FilmMakinesi, LiveBall Türkiye Süper Lig and SportPlus football. Back/exit controls and each HTTPS page navigation verified; actual match streaming is not confirmed.' | tee dizilla-evidence/RESULT.txt
