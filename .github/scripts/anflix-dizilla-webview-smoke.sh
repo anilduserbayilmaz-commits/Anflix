@@ -66,6 +66,20 @@ coord=$(tap_label "SportPlus TR") || fail "SportPlus football tab not clickable"
 adb shell input tap $coord
 sleep 9
 capture sportplus-tab
+grep -q 'Tarayıcı oynatıcısı' dizilla-evidence/sportplus-tab.xml || fail "Browser playback fallback missing from SportPlus"
+coord=$(tap_label "Tarayıcı oynatıcısı") || fail "Browser fallback is not clickable"
+adb shell input tap $coord
+sleep 6
+adb logcat -d -v time > dizilla-evidence/custom-tab-logcat.txt
+grep -q 'ANFLIXBrowser.*CUSTOM_TAB tur.sportplus.tv' dizilla-evidence/custom-tab-logcat.txt || fail "Sports browser fallback not invoked with verified SportPlus URL"
+adb shell dumpsys activity activities > dizilla-evidence/custom-tab-activity.txt
+adb exec-out screencap -p > dizilla-evidence/browser-fallback.png
+adb shell input keyevent 4
+sleep 2
+coord=$(tap_label "LiveBall SL") || fail "Unable to switch to LiveBall after browser fallback"
+adb shell input tap $coord
+sleep 2
+grep -q 'Tarayıcı oynatıcısı' <(adb shell uiautomator dump /dev/tty 2>/dev/null) || true
 coord=$(tap_label "Dizilla") || fail "Cannot return to Dizilla"
 adb shell input tap $coord
 sleep 4
