@@ -106,7 +106,8 @@ test('Alternative sports player uses embedded GeckoView, not a Chrome Custom Tab
  assert.match(file,/new GeckoView\(this\)/);
  assert.match(file,/gecko\.setSession\(session\)/);
  assert.match(file,/ensureBuiltIn\(EXTENSION, EXT_ID\)/);
- assert.match(file,/session\.loadUri\(url\)/);
+ assert.match(file,/target\.loadUri\(url\)/);
+ assert.match(file,/uBlock0@raymondhill\.net/);
  assert.match(file,/isAllowedUrl/);
  assert.match(manifest,/\.SportsGeckoActivity/);
  assert.equal(ext.browser_specific_settings.gecko.id,'anflix-sports@anflix.local');
