@@ -1,6 +1,9 @@
 package app.anflix.mobile;
 
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -37,11 +40,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-/**
- * Four persistent ANFLIX website tabs. Each site owns a distinct WebView and
- * history, while ANFLIX's header, back/exit actions, and tab strip remain visible.
- * The website never receives ANFLIX_NATIVE or any JavaScript bridge.
- */
+/** ANFLIX shell: Dizilla WebView, Film Custom Tab and dedicated sports activities. */
 public final class FilmMakinesiActivity extends Activity {
   private static final String[] TITLES = {"Dizilla", "FilmMakinesi", "LiveBall Süper Lig", "SportPlus Futbol"};
   private static final String[] START_URLS = {"https://dizilla.la/", "https://filmmakinesi.to/", "https://liveball.sx/league/tr-superleague", "https://tur.sportplus.tv/football/"};
@@ -67,6 +66,8 @@ public final class FilmMakinesiActivity extends Activity {
   private ProgressBar loading;
   private TextView title;
   private TextView error;
+  private boolean retryFilm;
+  private long lastFilmTap = -1000;
   private final WebView[] sites = new WebView[TITLES.length];
   private final Bundle[] savedPages = new Bundle[TITLES.length];
   private final long[] recentUse = new long[TITLES.length];
@@ -160,8 +161,12 @@ public final class FilmMakinesiActivity extends Activity {
     title = text("Dizilla", 12, Color.WHITE);
     header.addView(title, new LinearLayout.LayoutParams(0, -1, 1f));
     header.addView(button("‹ Geri", this::back), new LinearLayout.LayoutParams(dp(67), dp(45)));
-    header.addView(button("↻", this::reload), new LinearLayout.LayoutParams(dp(44), dp(45)));
-    header.addView(button("✕", this::finish), new LinearLayout.LayoutParams(dp(42), dp(45)));
+    Button refresh = button("↻", this::reload);
+    refresh.setContentDescription("Sayfayı yenile");
+    header.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(48)));
+    Button exit = button("✕", this::finish);
+    exit.setContentDescription("ANFLIX ekranını kapat");
+    header.addView(exit, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
     privacyBar = new LinearLayout(this);
     privacyBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -206,6 +211,12 @@ public final class FilmMakinesiActivity extends Activity {
     error.setBackgroundColor(0xff2c222c);
     error.setPadding(dp(22), dp(18), dp(22), dp(18));
     error.setVisibility(View.GONE);
+    error.setGravity(Gravity.CENTER);
+    error.setOnClickListener(v -> {
+      error.setVisibility(View.GONE);
+      if (retryFilm) openFilmTab();
+      else reload();
+    });
     pages.addView(error, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
 
     footer = new LinearLayout(this);
@@ -215,12 +226,14 @@ public final class FilmMakinesiActivity extends Activity {
     column.addView(footer, new LinearLayout.LayoutParams(-1, dp(62)));
 
     tabButtons[DIZILLA] = button("Dizilla", () -> showTab(DIZILLA));
-    tabButtons[FILM] = button("FilmMakinesi", () -> showTab(FILM));
+    tabButtons[FILM] = button("FilmMakinesi", this::openFilmTab);
+    tabButtons[FILM].setContentDescription("FilmMakinesi, tarayıcı sekmesinde aç");
     tabButtons[LIVEBALL] = button("LiveBall SL", () -> openGeckoSports(LIVEBALL));
     tabButtons[SPORTPLUS] = button("SportPlus TR", () -> openGeckoSports(SPORTPLUS));
     for (Button tab : tabButtons) {
       tab.setTextSize(11);
       tab.setSingleLine(true);
+      tab.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
       footer.addView(tab, new LinearLayout.LayoutParams(0, dp(50), 1f));
     }
 
@@ -242,6 +255,10 @@ public final class FilmMakinesiActivity extends Activity {
     if (first >= LIVEBALL) {
       showTab(DIZILLA);
       openGeckoSports(first);
+    } else if (first == FILM) {
+      // Always keep a real page behind the Custom Tab. Never relaunch on restore.
+      showTab(DIZILLA);
+      if (state == null) openFilmTab();
     } else showTab(first);
   }
 
@@ -311,7 +328,7 @@ public final class FilmMakinesiActivity extends Activity {
         applyCosmeticFilter(view, url, index);
       }
       @Override public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError problem) {
-        if (req.isForMainFrame() && active == index) showError(TITLES[index] + " sayfası yüklenemedi. ↻ ile yeniden dene.");
+        if (req.isForMainFrame() && active == index) showError(TITLES[index] + " sayfası yüklenemedi.");
       }
       @Override public void onReceivedHttpError(WebView view, WebResourceRequest req, WebResourceResponse response) {
         if (!req.isForMainFrame()) return;
@@ -417,7 +434,55 @@ public final class FilmMakinesiActivity extends Activity {
     }
   }
 
+  private Bitmap returnIcon() {
+    int size = dp(24);
+    Bitmap icon = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+    Canvas canvas = new Canvas(icon);
+    canvas.scale(size / 24f, size / 24f);
+    Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    paint.setColor(COLOR_ACCENT);
+    canvas.drawCircle(12, 12, 12, paint);
+    paint.setColor(Color.WHITE);
+    paint.setStrokeWidth(2.2f);
+    paint.setStrokeCap(Paint.Cap.ROUND);
+    canvas.drawLine(6, 12, 18, 12, paint);
+    canvas.drawLine(6, 12, 11, 7, paint);
+    canvas.drawLine(6, 12, 11, 17, paint);
+    return icon;
+  }
+
+  private void openFilmTab() {
+    long now = android.os.SystemClock.elapsedRealtime();
+    if (now - lastFilmTap < 700) return;
+    lastFilmTap = now;
+    if (fullscreen != null) hideFullscreen();
+    if (retryFilm) error.setVisibility(View.GONE);
+    retryFilm = false;
+    Intent backToApp = new Intent(this, FilmMakinesiActivity.class)
+        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    PendingIntent back = PendingIntent.getActivity(this, 19, backToApp,
+        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    String label = "ANFLIX’e dön";
+    CustomTabsIntent tab = new CustomTabsIntent.Builder()
+        .setDefaultColorSchemeParams(new CustomTabColorSchemeParams.Builder()
+            .setToolbarColor(0xff17151e).setNavigationBarColor(COLOR_BG).build())
+        .setColorScheme(CustomTabsIntent.COLOR_SCHEME_DARK)
+        .setShowTitle(true)
+        .setUrlBarHidingEnabled(false)
+        .setActionButton(returnIcon(), label, back, false)
+        .addMenuItem(label, back)
+        .build();
+    try {
+      tab.launchUrl(this, Uri.parse(START_URLS[FILM]));
+    } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+      lastFilmTap = -1000;
+      showError("FilmMakinesi açılamadı. Tarayıcının etkin olduğunu kontrol et.");
+      retryFilm = true;
+    }
+  }
+
   private void showTab(int index) {
+    if (index == FILM) { openFilmTab(); return; }
     if (index < 0 || index >= sites.length) return;
     if (fullscreen != null) hideFullscreen();
     if (active >= 0 && active != index && sites[active] != null) {
@@ -436,6 +501,7 @@ public final class FilmMakinesiActivity extends Activity {
     title.setText(TITLES[index]);
     sportBrowserRow.setVisibility(index >= LIVEBALL ? View.VISIBLE : View.GONE);
     for (int i = 0; i < tabButtons.length; i++) {
+      tabButtons[i].setSelected(i == index);
       tabButtons[i].setTextColor(i == index ? Color.WHITE : 0xffa4a2ae);
       tabButtons[i].setBackgroundTintList(ColorStateList.valueOf(i == index ? COLOR_ACCENT : 0xff28242f));
     }
@@ -497,7 +563,9 @@ public final class FilmMakinesiActivity extends Activity {
   }
 
   private void showError(String message) {
-    error.setText(message);
+    retryFilm = false;
+    loading.setVisibility(View.GONE);
+    error.setText(message + "\n\n↻  Tekrar denemek için dokun");
     error.bringToFront();
     error.setVisibility(View.VISIBLE);
   }
