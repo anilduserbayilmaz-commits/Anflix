@@ -1,7 +1,7 @@
 name: Build ANFLIX Android APK
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'codex/anflix-rc19-return' ]
     paths:
       - 'app/**'
       - 'build.gradle'
@@ -73,16 +73,16 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK"
           done
-          cp "$ARM" ANFLIX_v1.4.0_RC18_arm64.apk
-          cp "$EMU" ANFLIX_v1.4.0_RC18_debug.apk
-          sha256sum ANFLIX_v1.4.0_RC18_arm64.apk ANFLIX_v1.4.0_RC18_debug.apk > ANFLIX_v1.4.0_RC18_debug.sha256
+          cp "$ARM" ANFLIX_v1.4.0_RC19_arm64.apk
+          cp "$EMU" ANFLIX_v1.4.0_RC19_debug.apk
+          sha256sum ANFLIX_v1.4.0_RC19_arm64.apk ANFLIX_v1.4.0_RC19_debug.apk > ANFLIX_v1.4.0_RC19_debug.sha256
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ANFLIX_v1.4.0_RC18_debug_APK
+          name: ANFLIX_v1.4.0_RC19_debug_APK
           path: |
-            ANFLIX_v1.4.0_RC18_arm64.apk
-            ANFLIX_v1.4.0_RC18_debug.apk
-            ANFLIX_v1.4.0_RC18_debug.sha256
+            ANFLIX_v1.4.0_RC19_arm64.apk
+            ANFLIX_v1.4.0_RC19_debug.apk
+            ANFLIX_v1.4.0_RC19_debug.sha256
           retention-days: 30
           if-no-files-found: error
