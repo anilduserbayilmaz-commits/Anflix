@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET" />
-  <application android:allowBackup="false" android:usesCleartextTraffic="false"
+  <uses-feature android:name="android.software.leanback" android:required="false" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <application android:banner="@drawable/tv_banner" android:allowBackup="false" android:usesCleartextTraffic="false"
       android:label="ANFLIX" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-    <!-- Launch directly into ANFLIX's two persistent website tabs; the legacy
-         catalog remains accessible as a secondary internal activity. -->
     <activity android:name=".MainActivity" android:exported="true"
-        android:configChanges="orientation|screenSize|keyboardHidden" />
-    <activity android:name=".NativePlayerActivity" android:exported="false" android:screenOrientation="sensor" />
-    <activity android:name=".SportsGeckoActivity" android:exported="false"
-        android:windowSoftInputMode="stateUnspecified|adjustResize"
-        android:configChanges="orientation|screenSize|keyboardHidden" />
-    <activity android:name=".FilmMakinesiActivity" android:exported="true"
         android:configChanges="orientation|screenSize|keyboardHidden">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
+        <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
       </intent-filter>
     </activity>
+    <activity android:name=".NativePlayerActivity" android:exported="false" android:screenOrientation="sensor" />
+    <activity android:name=".SportsGeckoActivity" android:exported="false"
+        android:windowSoftInputMode="stateUnspecified|adjustResize"
+        android:configChanges="orientation|screenSize|keyboardHidden" />
+    <activity android:name=".FilmMakinesiActivity" android:exported="false"
+        android:configChanges="orientation|screenSize|keyboardHidden" />
   </application>
 </manifest>

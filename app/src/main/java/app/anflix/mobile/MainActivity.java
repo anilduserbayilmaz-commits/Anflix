@@ -109,6 +109,17 @@ public class MainActivity extends Activity {
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     container = new FrameLayout(this);
+    if (android.os.Build.VERSION.SDK_INT >= 30) {
+      container.setOnApplyWindowInsetsListener((v, insets) -> {
+        android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+            | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+        v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+        return insets;
+      });
+    }
+    if (android.os.Build.VERSION.SDK_INT >= 33)
+      getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+          android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
     web = new WebView(this);
     container.addView(web, new FrameLayout.LayoutParams(-1, -1));
     setContentView(container);
@@ -116,11 +127,14 @@ public class MainActivity extends Activity {
     WebSettings settings = web.getSettings();
     settings.setJavaScriptEnabled(true);
     settings.setDomStorageEnabled(true);
-    settings.setAllowContentAccess(true);
-    settings.setAllowFileAccess(true);
+    settings.setAllowContentAccess(false);
+    settings.setAllowFileAccess(false);
     settings.setMediaPlaybackRequiresUserGesture(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
     web.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        return !"file:///android_asset/index.html".equals(request.getUrl().toString());
+      }
       @Override public void onPageFinished(WebView view, String url) {
         Log.i("ANFLIXWeb", "PAGE_FINISHED " + url);
         view.evaluateJavascript("JSON.stringify({title:document.title,body:document.body&&document.body.innerText.slice(0,100),ready:document.readyState})",
@@ -132,6 +146,40 @@ public class MainActivity extends Activity {
       }
     });
     web.addJavascriptInterface(new Object() {
+      @JavascriptInterface public void voiceSearch() {
+        runOnUiThread(() -> {
+          Intent listen = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+          listen.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+              android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+          listen.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"tr-TR");
+          listen.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,"Film veya dizi adı söyle");
+          try { startActivityForResult(listen,121); }
+          catch (android.content.ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(MainActivity.this,"Sesli arama kullanılamıyor. Yazarak arayabilirsin.",Toast.LENGTH_LONG).show();
+          }
+        });
+      }
+      @JavascriptInterface public void openPlatform(String name) {
+        String url = "netflix".equals(name) ? "https://www.netflix.com/tr/" :
+            "prime".equals(name) ? "https://www.primevideo.com/" :
+            "disney".equals(name) ? "https://www.disneyplus.com/" : null;
+        if (url == null) return;
+        runOnUiThread(() -> {
+          try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+          catch (android.content.ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(MainActivity.this,"Bağlantı açılamadı.",Toast.LENGTH_SHORT).show();
+          }
+        });
+      }
+      @JavascriptInterface public void openSport(String site) {
+        if (!"liveball".equals(site) && !"sportplus".equals(site)) return;
+        runOnUiThread(() -> {
+          Intent intent = new Intent(MainActivity.this,SportsGeckoActivity.class);
+          intent.putExtra("site",site);
+          intent.putExtra("url","liveball".equals(site) ? "https://liveball.sx/league/tr-superleague" : "https://tur.sportplus.tv/football/");
+          startActivity(intent);
+        });
+      }
       @JavascriptInterface public void openDizilla() {
         runOnUiThread(() -> {
           Intent page = new Intent(MainActivity.this, FilmMakinesiActivity.class);
@@ -142,11 +190,10 @@ public class MainActivity extends Activity {
       }
       @JavascriptInterface public void openFilmMakinesi(String section) {
         runOnUiThread(() -> {
-          Intent page = new Intent(MainActivity.this, FilmMakinesiActivity.class);
-          page.putExtra("site", "film");
-          String route = "series".equals(section) ? "series" : "movies".equals(section) ? "movies" : "home";
-          page.putExtra("section", route);
-          startActivity(page);
+          try { FilmMakinesiActivity.launchFilm(MainActivity.this); }
+          catch (android.content.ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(MainActivity.this,"Tarayıcı açılamadı. Varsayılan tarayıcını kontrol et.",Toast.LENGTH_LONG).show();
+          }
         });
       }
       @JavascriptInterface public void pickLocalVideo() {
@@ -244,11 +291,17 @@ public class MainActivity extends Activity {
         }
       }
     }
+    if (request == 121 && result == RESULT_OK && data != null && web != null) {
+      java.util.ArrayList<String> words = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+      if (words != null && !words.isEmpty())
+        web.evaluateJavascript("window.anflixVoice && window.anflixVoice(" + JSONObject.quote(words.get(0)) + ")", null);
+    }
     if (request == NATIVE_PLAYER && data != null && web != null) {
       String id = data.getStringExtra("mediaId");
       long millis = data.getLongExtra("positionMs", 0L);
-      if (id != null && millis > 0L) {
-        String js = "window.anflixNativeProgress && window.anflixNativeProgress(" + JSONObject.quote(id) + "," + (millis / 1000.0) + ")";
+      boolean ended = data.getBooleanExtra("ended",false);
+      if (id != null && (millis > 0L || ended)) {
+        String js = "window.anflixNativeProgress && window.anflixNativeProgress(" + JSONObject.quote(id) + "," + (millis / 1000.0) + "," + ended + ")";
         web.evaluateJavascript(js, null);
       }
     }
@@ -259,8 +312,9 @@ public class MainActivity extends Activity {
   }
   @Override public void onBackPressed() {
     if (fullscreenView != null) web.getWebChromeClient().onHideCustomView();
-    else if (web.canGoBack()) web.goBack();
-    else super.onBackPressed();
+    else web.evaluateJavascript("Boolean(window.anflixBack && window.anflixBack())", handled -> {
+      if (!"true".equals(handled) && !isFinishing() && !isDestroyed()) finish();
+    });
   }
   @Override protected void onDestroy() {
     if (callback != null) callback.onReceiveValue(null);

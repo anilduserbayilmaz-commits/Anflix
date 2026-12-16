@@ -26,7 +26,7 @@ public final class NativePlayerActivity extends Activity {
   private final Handler loadingHandler = new Handler(Looper.getMainLooper());
   private Runnable pendingNotice;
   private static final String TAG = "ANFLIXPlayer";
-  private Runnable playbackProbe;
+
 
   @Override public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -48,6 +48,10 @@ public final class NativePlayerActivity extends Activity {
     root.setBackgroundColor(Color.BLACK);
     PlayerView view = new PlayerView(this);
     view.setUseController(true);
+    view.setShowNextButton(false);
+    view.setShowPreviousButton(false);
+    view.setShowSubtitleButton(true);
+    view.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING);
     root.addView(view, new FrameLayout.LayoutParams(-1,-1));
     message = new TextView(this);
     message.setTextColor(Color.WHITE);
@@ -58,7 +62,16 @@ public final class NativePlayerActivity extends Activity {
     FrameLayout.LayoutParams label = new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);
     root.addView(message,label);
     setContentView(root);
-    player = new ExoPlayer.Builder(this).build();
+    player = new ExoPlayer.Builder(this).setSeekBackIncrementMs(10000L)
+        .setSeekForwardIncrementMs(10000L).build();
+    message.setOnClickListener(v -> {
+      if (player != null && player.getPlayerError() != null) {
+        message.setText("Tekrar deneniyor…");
+        message.setFocusable(false);
+        player.prepare();
+        player.play();
+      }
+    });
     view.setPlayer(player);
     message.setText("Video yükleniyor…");
     message.setVisibility(TextView.VISIBLE);
@@ -73,17 +86,7 @@ public final class NativePlayerActivity extends Activity {
       @Override public void onPlaybackStateChanged(int state) {
         if (state == Player.STATE_READY) {
           Log.i(TAG, "STATE_READY mediaId="+mediaId+" durationMs="+player.getDuration());
-          if (playbackProbe == null) {
-            playbackProbe = new Runnable() {
-              @Override public void run() {
-                if (player != null) {
-                  Log.i(TAG,"POSITION mediaId="+mediaId+" positionMs="+player.getCurrentPosition()+" playing="+player.isPlaying());
-                  loadingHandler.postDelayed(this, 3000);
-                }
-              }
-            };
-            loadingHandler.postDelayed(playbackProbe, 3000);
-          }
+          message.setFocusable(false);
           message.setVisibility(TextView.GONE);
           if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
         } else if (state == Player.STATE_BUFFERING) {
@@ -95,22 +98,34 @@ public final class NativePlayerActivity extends Activity {
       @Override public void onPlayerError(PlaybackException error) {
         Log.e(TAG,"PLAYER_ERROR mediaId="+mediaId+" code="+error.getErrorCodeName(),error);
         if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
-        message.setText("Video açılamadı: " + error.getErrorCodeName() +
-          "\nKaynak bağlantısı veya video sunucusu çalışmıyor olabilir.");
+        message.setFocusable(true);
+        message.setText("Video açılamadı · Tekrar denemek için dokun veya OK tuşuna bas." +
+          "\nKaynak bağlantısını kontrol et.");
         message.setVisibility(TextView.VISIBLE);
+        message.requestFocus();
       }
     });
     player.setMediaItem(MediaItem.fromUri(uri));
     long start = Math.max(0L,getIntent().getLongExtra("startMs",0L));
+    if (savedInstanceState != null) start = savedInstanceState.getLong("position",start);
     if (start > 0L) player.seekTo(start);
     player.prepare();
-    player.play();
+    player.setPlayWhenReady(savedInstanceState == null || savedInstanceState.getBoolean("playing",true));
+  }
+
+  @Override protected void onSaveInstanceState(Bundle out) {
+    if (player != null) {
+      out.putLong("position",Math.max(0,player.getCurrentPosition()));
+      out.putBoolean("playing",player.getPlayWhenReady());
+    }
+    super.onSaveInstanceState(out);
   }
 
   @Override public void finish() {
     if (player != null) {
       Intent result = new Intent();
       result.putExtra("mediaId",mediaId);
+      result.putExtra("ended",player.getPlaybackState() == Player.STATE_ENDED);
       result.putExtra("positionMs",Math.max(0L,player.getCurrentPosition()));
       setResult(Activity.RESULT_OK,result);
     }
@@ -122,7 +137,7 @@ public final class NativePlayerActivity extends Activity {
   }
   @Override public void onDestroy() {
     if (pendingNotice != null) loadingHandler.removeCallbacks(pendingNotice);
-    if (playbackProbe != null) loadingHandler.removeCallbacks(playbackProbe);
+
     if (player != null) {
       player.release();
       player = null;

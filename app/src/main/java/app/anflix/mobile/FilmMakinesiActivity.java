@@ -434,8 +434,8 @@ public final class FilmMakinesiActivity extends Activity {
     }
   }
 
-  private Bitmap returnIcon() {
-    int size = dp(24);
+  private static Bitmap returnIcon(Activity owner) {
+    int size = Math.round(24 * owner.getResources().getDisplayMetrics().density);
     Bitmap icon = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
     Canvas canvas = new Canvas(icon);
     canvas.scale(size / 24f, size / 24f);
@@ -458,9 +458,19 @@ public final class FilmMakinesiActivity extends Activity {
     if (fullscreen != null) hideFullscreen();
     if (retryFilm) error.setVisibility(View.GONE);
     retryFilm = false;
-    Intent backToApp = new Intent(this, FilmMakinesiActivity.class)
+    try {
+      launchFilm(this);
+    } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+      lastFilmTap = -1000;
+      showError("FilmMakinesi açılamadı. Tarayıcının etkin olduğunu kontrol et.");
+      retryFilm = true;
+    }
+  }
+
+  static void launchFilm(Activity owner) {
+    Intent backToApp = new Intent(owner, owner.getClass())
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-    PendingIntent back = PendingIntent.getActivity(this, 19, backToApp,
+    PendingIntent back = PendingIntent.getActivity(owner, 19, backToApp,
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     String label = "ANFLIX’e dön";
     CustomTabsIntent tab = new CustomTabsIntent.Builder()
@@ -469,16 +479,10 @@ public final class FilmMakinesiActivity extends Activity {
         .setColorScheme(CustomTabsIntent.COLOR_SCHEME_DARK)
         .setShowTitle(true)
         .setUrlBarHidingEnabled(false)
-        .setActionButton(returnIcon(), label, back, false)
+        .setActionButton(returnIcon(owner), label, back, false)
         .addMenuItem(label, back)
         .build();
-    try {
-      tab.launchUrl(this, Uri.parse(START_URLS[FILM]));
-    } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
-      lastFilmTap = -1000;
-      showError("FilmMakinesi açılamadı. Tarayıcının etkin olduğunu kontrol et.");
-      retryFilm = true;
-    }
+    tab.launchUrl(owner, Uri.parse(START_URLS[FILM]));
   }
 
   private void showTab(int index) {
@@ -720,3 +724,4 @@ public final class FilmMakinesiActivity extends Activity {
     super.onDestroy();
   }
 }
+
